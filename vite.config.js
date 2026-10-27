@@ -8,6 +8,17 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'supabase-vendor': ['@supabase/supabase-js'],
+          'pdf-vendor': ['@react-pdf/renderer'],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'node',
