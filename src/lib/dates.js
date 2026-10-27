@@ -72,3 +72,4 @@ export function isInvoiceOverdue(invoice, todayString = getLocalTodayString()) {
   // Pure string comparison (ISO YYYY-MM-DD is lexicographically sortable)
   return invoice.due_date < todayString;
 }
+

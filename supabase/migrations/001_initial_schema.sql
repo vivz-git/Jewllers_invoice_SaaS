@@ -93,3 +93,4 @@ CREATE TABLE IF NOT EXISTS public.line_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_line_items_invoice_id ON public.line_items(invoice_id);
+

@@ -108,3 +108,4 @@ CREATE POLICY "Users can delete own line items"
         SELECT 1 FROM public.invoices 
         WHERE invoices.id = line_items.invoice_id AND invoices.user_id = auth.uid()
     ));
+

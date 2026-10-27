@@ -48,3 +48,4 @@ DROP TRIGGER IF EXISTS trg_protect_issued_invoices_delete ON public.invoices;
 CREATE TRIGGER trg_protect_issued_invoices_delete
 BEFORE DELETE ON public.invoices
 FOR EACH ROW EXECUTE FUNCTION public.check_invoice_delete();
+
