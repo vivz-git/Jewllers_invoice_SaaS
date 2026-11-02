@@ -812,6 +812,47 @@ describe('JewelleryDesk Calculation Engine', () => {
           discountValue: 100,
         })
       ).toThrowError(/Subtotal must be a safe integer in paise/i);
+
+      // Rejects invalid subtotal even when discount is empty, null, undefined, or zero
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: -500,
+          discountType: 'none',
+          discountValue: 0,
+        })
+      ).toThrowError(/Subtotal cannot be negative/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: -1,
+          discountType: null,
+          discountValue: null,
+        })
+      ).toThrowError(/Subtotal cannot be negative/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: 1000.5,
+          discountType: 'none',
+          discountValue: '',
+        })
+      ).toThrowError(/Subtotal must be an integer in paise/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: NaN,
+          discountType: undefined,
+          discountValue: undefined,
+        })
+      ).toThrowError(/Subtotal must be a valid finite number/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: Number.MAX_SAFE_INTEGER + 10,
+          discountType: 'fixed',
+          discountValue: 0,
+        })
+      ).toThrowError(/Subtotal must be a safe integer in paise/i);
     });
 
     it('calculates Intra-State GST (1.5% CGST + 1.5% SGST = 3.0% total)', () => {

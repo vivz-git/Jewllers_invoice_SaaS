@@ -352,6 +352,8 @@ export function calculateLineItemTotalPaise({
  * @returns {number} Discount in paise
  */
 export function calculateDiscountPaise({ subtotalPaise, discountType, discountValue }) {
+  validatePaiseAmount(subtotalPaise, 'Subtotal');
+
   if (discountValue === undefined || discountValue === null || discountValue === '') {
     return 0;
   }
