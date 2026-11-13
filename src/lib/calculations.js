@@ -42,8 +42,8 @@ export const CURRENCY_DECIMALS = {
  * @param {string} currencyCode - ISO 4217 currency code
  * @returns {number}
  */
-export function getCurrencyDecimals(currencyCode = 'USD') {
-  const code = (currencyCode || 'USD').toUpperCase();
+export function getCurrencyDecimals(currencyCode = 'INR') {
+  const code = (currencyCode || 'INR').toUpperCase();
   return CURRENCY_DECIMALS[code] ?? 2;
 }
 
@@ -53,7 +53,7 @@ export function getCurrencyDecimals(currencyCode = 'USD') {
  * @param {string} currencyCode
  * @returns {number}
  */
-export function toMinorUnits(amount, currencyCode = 'USD') {
+export function toMinorUnits(amount, currencyCode = 'INR') {
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
   if (isNaN(num) || num === null || num === undefined) return 0;
   const decimals = getCurrencyDecimals(currencyCode);
@@ -67,7 +67,7 @@ export function toMinorUnits(amount, currencyCode = 'USD') {
  * @param {string} currencyCode
  * @returns {number}
  */
-export function toMajorUnits(minorUnits, currencyCode = 'USD') {
+export function toMajorUnits(minorUnits, currencyCode = 'INR') {
   if (!minorUnits) return 0;
   const decimals = getCurrencyDecimals(currencyCode);
   const factor = Math.pow(10, decimals);
@@ -80,13 +80,14 @@ export function toMajorUnits(minorUnits, currencyCode = 'USD') {
  * @param {string} currencyCode
  * @returns {string}
  */
-export function formatCurrency(minorUnits, currencyCode = 'USD') {
-  const code = (currencyCode || 'USD').toUpperCase();
+export function formatCurrency(minorUnits, currencyCode = 'INR') {
+  const code = (currencyCode || 'INR').toUpperCase();
   const major = toMajorUnits(minorUnits, code);
   const decimals = getCurrencyDecimals(code);
+  const locale = code === 'INR' ? 'en-IN' : 'en-US';
 
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: code,
       minimumFractionDigits: decimals,

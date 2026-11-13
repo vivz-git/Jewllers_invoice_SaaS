@@ -13,7 +13,17 @@ GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.clients TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.invoices TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.line_items TO authenticated;
-GRANT EXECUTE ON FUNCTION public.save_invoice_atomic TO authenticated;
+REVOKE ALL ON FUNCTION public.save_invoice_atomic(
+    UUID, UUID, DATE, DATE, TEXT, TEXT, BIGINT, NUMERIC, TEXT, TEXT, JSONB
+) FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION public.save_invoice_atomic(
+    UUID, UUID, DATE, DATE, TEXT, TEXT, BIGINT, NUMERIC, TEXT, TEXT, JSONB
+) FROM anon;
+
+GRANT EXECUTE ON FUNCTION public.save_invoice_atomic(
+    UUID, UUID, DATE, DATE, TEXT, TEXT, BIGINT, NUMERIC, TEXT, TEXT, JSONB
+) TO authenticated;
 
 -- 3. Profiles Policies
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;

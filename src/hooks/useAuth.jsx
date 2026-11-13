@@ -7,6 +7,7 @@ const AuthContext = createContext({
   loading: true,
   signUp: async () => {},
   signIn: async () => {},
+  signInWithGoogle: async () => {},
   signOut: async () => {},
 });
 
@@ -54,12 +55,35 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Signs in an existing user.
+   * Signs in an existing user with email and password.
    */
   const signIn = async ({ email, password }) => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  /**
+   * Initiates Google OAuth sign-in.
+   * Requests only minimal identity scopes: openid, email, profile.
+   * Directs user to the OAuth callback route.
+   */
+  const signInWithGoogle = async (customRedirectTo) => {
+    const redirectTo =
+      customRedirectTo || `${window.location.origin}/auth/callback`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        scopes: 'openid email profile',
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
+        },
+      },
     });
     if (error) throw error;
     return data;
@@ -74,7 +98,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );

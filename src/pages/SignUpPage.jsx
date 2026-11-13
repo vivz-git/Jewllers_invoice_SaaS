@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
-import { FileText, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AtharvLogoLockup } from '../components/brand/AtharvBrand.jsx';
+import { GoogleSignInButton, AuthDivider } from '../components/auth/GoogleSignInButton.jsx';
+import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export default function SignUpPage() {
-  const { signUp, user } = useAuth();
+  const { signUp, signInWithGoogle, user } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -13,45 +15,25 @@ export default function SignUpPage() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
-  // If already logged in, redirect
   React.useEffect(() => {
-    if (user) {
-      navigate('/dashboard', { replace: true });
-    }
+    if (user) navigate('/dashboard', { replace: true });
   }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
-
-    if (!email || !password) {
-      setError('Please provide both email and password.');
-      return;
-    }
-
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
+    if (!email || !password) { setError('Please provide both email and password.'); return; }
+    if (password.length < 8) { setError('Password must be at least 8 characters long.'); return; }
+    if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
     try {
       setLoading(true);
       const data = await signUp({ email, password });
-
-      // Check whether email confirmation is required
       if (data.user && !data.session) {
-        setSuccessMessage(
-          'Registration successful! Please check your email inbox and click the confirmation link to activate your account.'
-        );
+        setSuccessMessage('Registration successful! Please check your email and click the confirmation link to activate your account.');
       } else {
-        // Instant login enabled in Supabase
         navigate('/dashboard');
       }
     } catch (err) {
@@ -62,111 +44,133 @@ export default function SignUpPage() {
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    setError('');
+    setSuccessMessage('');
+    try {
+      setGoogleLoading(true);
+      await signInWithGoogle();
+      // Browser will redirect to Google OAuth flow
+    } catch (err) {
+      console.error('Google sign up error:', err);
+      setError(err.message || 'Failed to initiate Google sign in. Please try again.');
+      setGoogleLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-200 mb-4">
-          <FileText className="w-8 h-8" />
-        </div>
-        <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-          Create your account
+    <div style={{ minHeight: '100vh', background: 'var(--jd-background)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
+      {/* Brand Header: Full Approved Logo Lockup */}
+      <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+        <AtharvLogoLockup size="large" theme="light" />
+      </div>
+
+      <div className="jd-card" style={{ width: '100%', maxWidth: '400px', padding: '32px 28px' }}>
+        <h2 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--jd-text)', marginBottom: '18px' }}>
+          Create your showroom account
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+
+        {error && (
+          <div className="jd-alert jd-alert-error" style={{ marginBottom: '16px' }}>
+            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="jd-alert jd-alert-success" style={{ marginBottom: '16px', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+              <div>
+                <p style={{ fontWeight: 600, marginBottom: '4px' }}>Verification link sent</p>
+                <p style={{ fontSize: '12px' }}>{successMessage}</p>
+              </div>
+            </div>
+            <Link to="/login" style={{ color: 'var(--jd-success)', fontWeight: 600, fontSize: '12px', textDecoration: 'none', marginLeft: '26px' }}>
+              Return to sign in →
+            </Link>
+          </div>
+        )}
+
+        {!successMessage && (
+          <>
+            {/* Google OAuth Button */}
+            <GoogleSignInButton
+              onClick={handleGoogleSignUp}
+              loading={googleLoading}
+              disabled={loading || googleLoading}
+              text="Continue with Google"
+            />
+
+            {/* Divider */}
+            <AuthDivider text="Or register with email" />
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label className="jd-label" htmlFor="signup-email">Email address</label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  required
+                  disabled={loading || googleLoading}
+                  className="jd-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+              </div>
+              <div>
+                <label className="jd-label" htmlFor="signup-password">Password (min 8 characters)</label>
+                <input
+                  id="signup-password"
+                  type="password"
+                  required
+                  disabled={loading || googleLoading}
+                  className="jd-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                />
+              </div>
+              <div>
+                <label className="jd-label" htmlFor="signup-confirm">Confirm password</label>
+                <input
+                  id="signup-confirm"
+                  type="password"
+                  required
+                  disabled={loading || googleLoading}
+                  className="jd-input"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading || googleLoading}
+                className="jd-btn jd-btn-primary"
+                style={{ marginTop: '4px', width: '100%' }}
+              >
+                {loading ? <><Loader2 size={15} className="animate-spin" /> Creating account…</> : 'Create account'}
+              </button>
+            </form>
+          </>
+        )}
+
+        <p style={{ marginTop: '20px', fontSize: '12.5px', color: 'var(--jd-text-secondary)', textAlign: 'center' }}>
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+          <Link to="/login" style={{ color: 'var(--jd-forest)', fontWeight: 600, textDecoration: 'none' }}>
             Sign in
           </Link>
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow-sm sm:rounded-2xl sm:px-10 border border-slate-200/80">
-          {error && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3 text-red-700 text-sm">
-              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {successMessage && (
-            <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 text-emerald-800 text-sm">
-              <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600" />
-              <div>
-                <p className="font-medium">Verification link sent</p>
-                <p className="mt-1 text-xs text-emerald-700">{successMessage}</p>
-                <Link
-                  to="/login"
-                  className="mt-3 inline-block font-semibold text-xs text-emerald-800 hover:underline"
-                >
-                  Return to sign in &rarr;
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {!successMessage && (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Email address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm text-slate-900 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Password (min 8 characters)
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm text-slate-900 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm text-slate-900 transition-colors"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    <span>Creating account...</span>
-                  </>
-                ) : (
-                  'Create account'
-                )}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
+      <p style={{ marginTop: '28px', fontSize: '11px', color: 'var(--jd-text-muted)', textAlign: 'center' }}>
+        © {new Date().getFullYear()} Atharv Alankar — Jewellery Billing &amp; Business Desk
+      </p>
     </div>
   );
 }
-

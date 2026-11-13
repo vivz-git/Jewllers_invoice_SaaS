@@ -9,9 +9,11 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
-        <p className="text-sm font-medium text-slate-600">Loading InvoiceDesk...</p>
+      <div style={{ minHeight: '100vh', background: 'var(--jd-background)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+        <Loader2 size={26} style={{ color: 'var(--jd-brass)', animation: 'jd-spin 0.7s linear infinite', marginBottom: 10 }} />
+        <p style={{ fontSize: '13px', color: 'var(--jd-text-secondary)', fontFamily: "'Manrope', system-ui, sans-serif" }}>
+          Loading Atharv Alankar…
+        </p>
       </div>
     );
   }
@@ -22,4 +24,3 @@ export default function ProtectedRoute({ children }) {
 
   return children;
 }
-

@@ -58,9 +58,15 @@ export function useProfile() {
         state: profileData.state?.trim() || null,
         postal_code: profileData.postal_code?.trim() || null,
         country: profileData.country?.trim() || null,
-        default_currency: (profileData.default_currency || 'USD').toUpperCase(),
+        default_currency: (profileData.default_currency || 'INR').toUpperCase(),
         default_tax_rate: parseFloat(profileData.default_tax_rate) || 0.0,
         invoice_prefix: profileData.invoice_prefix?.trim() || 'INV',
+        jewellery_invoice_prefix: profileData.jewellery_invoice_prefix?.trim() || 'JWL',
+        gstin: profileData.gstin?.trim() || null,
+        state_code: profileData.state_code?.trim() || null,
+        is_gst_registered: profileData.is_gst_registered !== undefined ? Boolean(profileData.is_gst_registered) : true,
+        pan: profileData.pan?.trim() || null,
+        authorized_signatory: profileData.authorized_signatory?.trim() || null,
         updated_at: new Date().toISOString(),
       };
 

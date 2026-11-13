@@ -20,14 +20,10 @@ import {
   ArrowLeft,
   AlertCircle,
   Loader2,
-  Calendar,
-  User,
-  DollarSign,
-  FileText,
 } from 'lucide-react';
 
 export default function InvoiceCreateEditPage() {
-  const { id } = useParams(); // If present, editing draft
+  const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { clients, loading: clientsLoading } = useClients();
@@ -42,16 +38,15 @@ export default function InvoiceCreateEditPage() {
   const [clientId, setClientId] = useState('');
   const [issueDate, setIssueDate] = useState(getLocalTodayString());
   const [dueDate, setDueDate] = useState(getLocalTodayString());
-  const [currency, setCurrency] = useState('USD');
-  const [discountType, setDiscountType] = useState('none'); // 'none', 'percentage', 'fixed'
-  const [discountInput, setDiscountInput] = useState(''); // e.g. "10" for 10%, or "25.00" for fixed
+  const [currency, setCurrency] = useState('INR');
+  const [discountType, setDiscountType] = useState('none');
+  const [discountInput, setDiscountInput] = useState('');
   const [taxRateInput, setTaxRateInput] = useState('0.00');
   const [notes, setNotes] = useState('');
   const [lineItems, setLineItems] = useState([
     { id: '1', description: '', quantity: '1', unitPriceInput: '' },
   ]);
 
-  // Initialize currency and tax from profile for new invoice
   useEffect(() => {
     if (profile && !id) {
       if (profile.default_currency) setCurrency(profile.default_currency);
@@ -59,7 +54,6 @@ export default function InvoiceCreateEditPage() {
     }
   }, [profile, id]);
 
-  // Load existing draft if editing
   useEffect(() => {
     if (!id) return;
 
@@ -79,13 +73,13 @@ export default function InvoiceCreateEditPage() {
         setClientId(inv.client_id || '');
         setIssueDate(inv.issue_date);
         setDueDate(inv.due_date);
-        setCurrency(inv.currency || 'USD');
+        setCurrency(inv.currency || 'INR');
         setTaxRateInput(String(inv.tax_rate || '0.00'));
         setNotes(inv.notes || '');
 
         if (inv.discount_type === 'percentage') {
           setDiscountType('percentage');
-          setDiscountInput(String((inv.discount_value || 0) / 100)); // basis points to %
+          setDiscountInput(String((inv.discount_value || 0) / 100));
         } else if (inv.discount_type === 'fixed') {
           setDiscountType('fixed');
           setDiscountInput(String(toMajorUnits(inv.discount_value || 0, inv.currency)));
@@ -105,9 +99,7 @@ export default function InvoiceCreateEditPage() {
           );
         }
       } catch (err) {
-        if (mounted) {
-          setErrorMessage(err.message || 'Failed to load invoice draft.');
-        }
+        if (mounted) setErrorMessage(err.message || 'Failed to load invoice draft.');
       } finally {
         if (mounted) setLoadingInvoice(false);
       }
@@ -119,30 +111,6 @@ export default function InvoiceCreateEditPage() {
     };
   }, [id]);
 
-  // Convert line items to calculation format (minor units)
-  const calcLineItems = lineItems.map((item) => ({
-    quantity: parseFloat(item.quantity) || 0,
-    unit_price: toMinorUnits(item.unitPriceInput || 0, currency),
-  }));
-
-  // Calculate discount value for math engine
-  let calcDiscountValue = 0;
-  if (discountType === 'percentage') {
-    // Convert percentage to basis points (e.g. 10% -> 1000)
-    calcDiscountValue = Math.round((parseFloat(discountInput) || 0) * 100);
-  } else if (discountType === 'fixed') {
-    calcDiscountValue = toMinorUnits(discountInput || 0, currency);
-  }
-
-  // Live client-side preview calculations
-  const totals = calculateInvoiceTotals({
-    lineItems: calcLineItems,
-    discountType: discountType === 'none' ? null : discountType,
-    discountValue: calcDiscountValue,
-    taxRate: parseFloat(taxRateInput) || 0,
-  });
-
-  // Line item handlers
   const handleAddLineItem = () => {
     setLineItems((prev) => [
       ...prev,
@@ -151,322 +119,310 @@ export default function InvoiceCreateEditPage() {
   };
 
   const handleRemoveLineItem = (index) => {
-    if (lineItems.length === 1) return; // keep at least one row
+    if (lineItems.length <= 1) return;
     setLineItems((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleLineItemChange = (index, field, value) => {
-    setLineItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
-    );
+    setLineItems((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
   };
+
+  const rawLineItems = lineItems.map((item) => ({
+    description: item.description,
+    quantity: parseFloat(item.quantity) || 0,
+    unit_price: toMinorUnits(parseFloat(item.unitPriceInput) || 0, currency),
+  }));
+
+  const parsedTaxRate = parseFloat(taxRateInput) || 0;
+  const parsedDiscountValue =
+    discountType === 'percentage'
+      ? Math.round((parseFloat(discountInput) || 0) * 100)
+      : discountType === 'fixed'
+      ? toMinorUnits(parseFloat(discountInput) || 0, currency)
+      : 0;
+
+  const totals = calculateInvoiceTotals({
+    lineItems: rawLineItems,
+    taxRate: parsedTaxRate,
+    discountType: discountType === 'none' ? null : discountType,
+    discountValue: parsedDiscountValue,
+    currency,
+  });
 
   const handleSubmit = async (targetStatus) => {
     setErrorMessage('');
 
     if (!clientId) {
-      setErrorMessage('Please select a client for this invoice.');
+      setErrorMessage('Please select a customer for this invoice.');
       return;
     }
 
-    if (dueDate < issueDate) {
-      setErrorMessage('Due date cannot be earlier than issue date.');
+    if (lineItems.length === 0) {
+      setErrorMessage('Please add at least one line item.');
       return;
     }
 
-    // Validate line items
     for (let i = 0; i < lineItems.length; i++) {
       const item = lineItems[i];
       if (!item.description.trim()) {
-        setErrorMessage(`Line item #${i + 1} requires a description.`);
+        setErrorMessage(`Line item ${i + 1} requires a description.`);
         return;
       }
       const qty = parseFloat(item.quantity);
       if (isNaN(qty) || qty <= 0) {
-        setErrorMessage(`Line item #${i + 1} quantity must be greater than zero.`);
+        setErrorMessage(`Line item ${i + 1} has an invalid quantity.`);
         return;
       }
       const price = parseFloat(item.unitPriceInput);
       if (isNaN(price) || price < 0) {
-        setErrorMessage(`Line item #${i + 1} unit price cannot be negative.`);
+        setErrorMessage(`Line item ${i + 1} has an invalid unit price.`);
         return;
       }
     }
 
     try {
       setSubmitting(true);
-
-      const payload = {
-        invoice_id: id || null,
+      const invoiceData = {
+        id: id || null,
         client_id: clientId,
         issue_date: issueDate,
         due_date: dueDate,
         currency,
-        discount_type: discountType === 'none' ? null : discountType,
-        discount_value: calcDiscountValue,
-        tax_rate: parseFloat(taxRateInput) || 0,
         notes: notes.trim() || null,
-        target_status: targetStatus,
-        line_items: lineItems.map((item) => ({
-          description: item.description.trim(),
-          quantity: parseFloat(item.quantity),
-          unit_price: toMinorUnits(item.unitPriceInput, currency),
-        })),
+        discount_type: discountType === 'none' ? null : discountType,
+        discount_value: parsedDiscountValue,
+        tax_rate: parsedTaxRate,
+        line_items: rawLineItems,
       };
 
-      const savedId = await saveInvoiceAtomic(payload);
-      navigate(`/invoices/${savedId}`);
+      const result = await saveInvoiceAtomic(invoiceData, targetStatus);
+      navigate(`/invoices/${result.id}`);
     } catch (err) {
-      console.error('Invoice save error:', err);
+      console.error('Save invoice error:', err);
       setErrorMessage(err.message || 'Failed to save invoice.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (profileLoading || clientsLoading || loadingInvoice) {
+  if (loadingInvoice || clientsLoading || profileLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
-        <p className="text-sm text-slate-500">Preparing invoice form...</p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 16px' }}>
+        <Loader2 size={28} style={{ color: 'var(--jd-brass)', animation: 'jd-spin 0.7s linear infinite', marginBottom: 10 }} />
+        <p style={{ fontSize: '13px', color: 'var(--jd-text-secondary)' }}>Loading invoice details…</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between">
-        <Link
-          to="/invoices"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Invoices</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '880px', margin: '0 auto' }}>
+      {/* Top Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <Link to="/invoices" className="jd-btn jd-btn-ghost jd-btn-sm" style={{ textDecoration: 'none' }}>
+          <ArrowLeft size={14} /> Back to Invoices
         </Link>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-          {id ? 'Editing Draft' : 'New Invoice'}
-        </span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleSubmit('draft')}
+            className="jd-btn jd-btn-secondary jd-btn-sm"
+          >
+            {submitting ? <Loader2 size={13} className="jd-spinner" /> : <Save size={13} />}
+            <span>Save Draft</span>
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleSubmit('sent')}
+            className="jd-btn jd-btn-primary jd-btn-sm"
+          >
+            {submitting ? <Loader2 size={13} className="jd-spinner" /> : <Send size={13} />}
+            <span>Issue Invoice</span>
+          </button>
+        </div>
       </div>
 
-      {/* Error Alert */}
+      <div>
+        <h1 className="jd-page-heading">
+          {id ? 'Edit Draft Invoice' : 'New Generic Invoice'}
+        </h1>
+        <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', marginTop: 3 }}>
+          Create generic service or product invoices with standard line items and currencies.
+        </p>
+      </div>
+
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+        <div className="jd-alert jd-alert-error">
+          <AlertCircle size={15} style={{ flexShrink: 0 }} />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Invoice Editor Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-8">
-        {/* Header Block: Client & Dates */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Client Selection */}
-          <div className="md:col-span-1">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <User className="w-4 h-4 text-slate-400" />
-              <span>Client <strong className="text-red-500">*</strong></span>
-            </label>
-            {clients.length === 0 ? (
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
-                No clients found.{' '}
-                <Link to="/clients" className="font-semibold underline">
-                  Create a client
-                </Link>{' '}
-                first.
-              </div>
-            ) : (
-              <select
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white"
-              >
-                <option value="">-- Choose a Client --</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.email ? `(${c.email})` : ''}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          {/* Dates */}
+      {/* Main Invoice Form Card */}
+      <div className="jd-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 140px', gap: '14px' }}>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-slate-400" />
-              <span>Issue Date</span>
-            </label>
+            <label className="jd-label">Customer <span style={{ color: 'var(--jd-danger)' }}>*</span></label>
+            <select
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              className="jd-input jd-select"
+            >
+              <option value="">— Select Customer —</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="jd-label">Issue Date</label>
             <input
               type="date"
               value={issueDate}
               onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className="jd-input jd-tabular"
             />
           </div>
-
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-slate-400" />
-              <span>Due Date</span>
-            </label>
+            <label className="jd-label">Due Date</label>
             <input
               type="date"
               value={dueDate}
               min={issueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className="jd-input jd-tabular"
             />
           </div>
         </div>
 
-        {/* Currency Display Info */}
-        <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-slate-400" />
-            <span>Currency: <strong>{currency}</strong> ({getCurrencyDecimals(currency)} minor unit decimals)</span>
-          </div>
-          <span className="text-slate-400">Configured in Business Profile</span>
-        </div>
-
-        {/* Line Items Section */}
+        {/* Line Items */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold text-slate-900">Line Items</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <span className="jd-section-heading" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
+              Line Items
+            </span>
             <button
               type="button"
               onClick={handleAddLineItem}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="jd-btn jd-btn-secondary jd-btn-sm"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Item</span>
+              <Plus size={13} /> Add Item
             </button>
           </div>
 
-          <div className="space-y-3">
-            <div className="hidden sm:grid sm:grid-cols-12 gap-3 px-3 text-xs font-semibold text-slate-400 uppercase">
-              <div className="col-span-6">Description</div>
-              <div className="col-span-2 text-right">Quantity</div>
-              <div className="col-span-2 text-right">Unit Price</div>
-              <div className="col-span-2 text-right">Amount</div>
-            </div>
-
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {lineItems.map((item, index) => {
               const lineAmount = totals.lineTotals[index] || 0;
               return (
                 <div
                   key={item.id}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-slate-50/60 p-3 sm:p-2 rounded-xl border border-slate-200/60"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 100px 120px 120px 32px',
+                    gap: '10px',
+                    alignItems: 'center',
+                    background: 'var(--jd-surface-secondary)',
+                    padding: '8px 12px',
+                    borderRadius: 'var(--jd-radius-md)',
+                  }}
                 >
-                  <div className="sm:col-span-6">
-                    <input
-                      type="text"
-                      placeholder="e.g. Website development (hours)"
-                      value={item.description}
-                      onChange={(e) => handleLineItemChange(index, 'description', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white"
-                    />
+                  <input
+                    type="text"
+                    placeholder="Description"
+                    value={item.description}
+                    onChange={(e) => handleLineItemChange(index, 'description', e.target.value)}
+                    className="jd-input"
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    min="0.01"
+                    placeholder="Qty"
+                    value={item.quantity}
+                    onChange={(e) => handleLineItemChange(index, 'quantity', e.target.value)}
+                    className="jd-input jd-tabular"
+                    style={{ textAlign: 'right' }}
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder="Price"
+                    value={item.unitPriceInput}
+                    onChange={(e) => handleLineItemChange(index, 'unitPriceInput', e.target.value)}
+                    className="jd-input jd-tabular"
+                    style={{ textAlign: 'right' }}
+                  />
+                  <div className="jd-tabular" style={{ textAlign: 'right', fontWeight: 600, fontSize: '13px' }}>
+                    {formatCurrency(lineAmount, currency)}
                   </div>
-
-                  <div className="sm:col-span-2">
-                    <input
-                      type="number"
-                      step="any"
-                      min="0.01"
-                      placeholder="Qty"
-                      value={item.quantity}
-                      onChange={(e) => handleLineItemChange(index, 'quantity', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white sm:text-right"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      placeholder="Price"
-                      value={item.unitPriceInput}
-                      onChange={(e) => handleLineItemChange(index, 'unitPriceInput', e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white sm:text-right"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
-                    <span className="font-semibold text-sm text-slate-800">
-                      {formatCurrency(lineAmount, currency)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLineItem(index)}
-                      disabled={lineItems.length === 1}
-                      className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg disabled:opacity-30 cursor-pointer"
-                      title="Remove row"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveLineItem(index)}
+                    disabled={lineItems.length === 1}
+                    className="jd-btn jd-btn-ghost jd-btn-icon jd-btn-sm"
+                    style={{ color: 'var(--jd-danger)', opacity: lineItems.length === 1 ? 0.3 : 1 }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Bottom Section: Notes & Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 border-t border-slate-100">
-          {/* Notes & Discounts / Taxes Controls */}
-          <div className="lg:col-span-7 space-y-5">
+        {/* Notes & Summary */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '24px', alignItems: 'start', paddingTop: 16, borderTop: '1px solid var(--jd-border)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Notes & Payment Terms
-              </label>
+              <label className="jd-label">Notes &amp; Payment Terms</label>
               <textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Payment due via wire transfer within 14 days. Thank you!"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                placeholder="e.g. Payment due via bank transfer. Thank you for your business."
+                className="jd-input"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Discount control */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Invoice-Level Discount
-                </label>
-                <div className="flex gap-2">
+                <label className="jd-label">Discount</label>
+                <div style={{ display: 'flex', gap: 6 }}>
                   <select
                     value={discountType}
                     onChange={(e) => {
                       setDiscountType(e.target.value);
                       if (e.target.value === 'none') setDiscountInput('');
                     }}
-                    className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="jd-input jd-select jd-input-sm"
+                    style={{ width: '100px' }}
                   >
                     <option value="none">None</option>
-                    <option value="percentage">% Percent</option>
-                    <option value="fixed">Fixed ({currency})</option>
+                    <option value="percentage">%</option>
+                    <option value="fixed">Fixed</option>
                   </select>
                   {discountType !== 'none' && (
                     <input
                       type="number"
                       step="any"
                       min="0"
-                      placeholder={discountType === 'percentage' ? '10%' : '50.00'}
                       value={discountInput}
                       onChange={(e) => setDiscountInput(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      placeholder={discountType === 'percentage' ? '10' : '50'}
+                      className="jd-input jd-tabular jd-input-sm"
                     />
                   )}
                 </div>
               </div>
 
-              {/* Tax control */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Tax Rate (%)
-                </label>
+                <label className="jd-label">Tax Rate (%)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -474,76 +430,38 @@ export default function InvoiceCreateEditPage() {
                   max="100"
                   value={taxRateInput}
                   onChange={(e) => setTaxRateInput(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="jd-input jd-tabular jd-input-sm"
                 />
               </div>
             </div>
           </div>
 
-          {/* Totals Summary Panel */}
-          <div className="lg:col-span-5 bg-slate-50 rounded-2xl p-5 border border-slate-200/80 space-y-3">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              Calculation Summary
-            </h3>
-
-            <div className="flex justify-between text-sm text-slate-600">
-              <span>Subtotal:</span>
-              <span className="font-medium text-slate-900">
-                {formatCurrency(totals.subtotal, currency)}
-              </span>
+          {/* Summary */}
+          <div style={{ background: 'var(--jd-surface-secondary)', borderRadius: 'var(--jd-radius-md)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--jd-text-secondary)' }}>
+              <span>Subtotal</span>
+              <span className="jd-tabular" style={{ fontWeight: 600, color: 'var(--jd-text)' }}>{formatCurrency(totals.subtotal, currency)}</span>
             </div>
-
             {totals.discountAmount > 0 && (
-              <div className="flex justify-between text-sm text-emerald-600">
-                <span>Discount:</span>
-                <span>-{formatCurrency(totals.discountAmount, currency)}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--jd-danger)' }}>
+                <span>Discount</span>
+                <span className="jd-tabular" style={{ fontWeight: 600 }}>−{formatCurrency(totals.discountAmount, currency)}</span>
               </div>
             )}
-
-            {totals.taxAmount > 0 && (
-              <div className="flex justify-between text-sm text-slate-600">
-                <span>Tax ({taxRateInput}%):</span>
-                <span>{formatCurrency(totals.taxAmount, currency)}</span>
-              </div>
-            )}
-
-            <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
-              <span className="text-base font-bold text-slate-900">Total:</span>
-              <span className="text-2xl font-black text-indigo-600 tracking-tight">
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--jd-text-secondary)' }}>
+              <span>Tax ({parsedTaxRate}%)</span>
+              <span className="jd-tabular">{formatCurrency(totals.taxAmount, currency)}</span>
+            </div>
+            <div className="jd-divider" style={{ margin: '4px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--jd-text)' }}>Total</span>
+              <span className="jd-tabular" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--jd-forest)' }}>
                 {formatCurrency(totals.total, currency)}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 text-right">
-              Authoritative total calculated server-side in minor units.
-            </p>
           </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="pt-6 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit('draft')}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>Save as Draft</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => handleSubmit('sent')}
-            className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            <span>Issue & Mark Sent</span>
-          </button>
         </div>
       </div>
     </div>
   );
 }
-

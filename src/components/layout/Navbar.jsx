@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.jsx';
+import { AtharvEmblem } from '../brand/AtharvBrand.jsx';
 import {
   FileText,
   LayoutDashboard,
@@ -10,6 +11,7 @@ import {
   Menu,
   X,
   User as UserIcon,
+  Gem,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -29,8 +31,9 @@ export default function Navbar() {
 
   const navLinks = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { label: 'New Bill', path: '/billing', icon: Gem },
     { label: 'Invoices', path: '/invoices', icon: FileText },
-    { label: 'Clients', path: '/clients', icon: Users },
+    { label: 'Customers', path: '/clients', icon: Users },
     { label: 'Business Profile', path: '/profile', icon: Settings },
   ];
 
@@ -40,11 +43,9 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/dashboard" className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-600 rounded-xl text-white shadow-sm shadow-indigo-200">
-              <FileText className="w-5 h-5" />
-            </div>
+            <AtharvEmblem size={28} />
             <span className="text-xl font-bold tracking-tight text-slate-900">
-              Invoice<span className="text-indigo-600">Desk</span>
+              Atharv <span className="text-amber-700">Alankar</span>
             </span>
           </Link>
 

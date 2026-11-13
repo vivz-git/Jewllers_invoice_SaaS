@@ -52,6 +52,9 @@ export function useClients() {
       state: clientData.state?.trim() || null,
       postal_code: clientData.postal_code?.trim() || null,
       country: clientData.country?.trim() || null,
+      gstin: clientData.gstin?.trim() || null,
+      state_code: clientData.state_code?.trim() || null,
+      pan: clientData.pan?.trim() || null,
     };
 
     if (!payload.name) {
@@ -83,6 +86,9 @@ export function useClients() {
       state: clientData.state?.trim() || null,
       postal_code: clientData.postal_code?.trim() || null,
       country: clientData.country?.trim() || null,
+      gstin: clientData.gstin?.trim() || null,
+      state_code: clientData.state_code?.trim() || null,
+      pan: clientData.pan?.trim() || null,
       updated_at: new Date().toISOString(),
     };
 

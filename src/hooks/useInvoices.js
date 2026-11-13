@@ -117,7 +117,7 @@ export function useInvoices(filters = {}) {
         p_client_id: payload.client_id,
         p_issue_date: payload.issue_date,
         p_due_date: payload.due_date,
-        p_currency: payload.currency || 'USD',
+        p_currency: payload.currency || 'INR',
         p_discount_type: payload.discount_type || null,
         p_discount_value: payload.discount_value || 0,
         p_tax_rate: payload.tax_rate || 0,
