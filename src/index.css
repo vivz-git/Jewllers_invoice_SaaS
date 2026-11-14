@@ -289,6 +289,7 @@ body {
 .jd-app-layout {
   display: flex;
   min-height: 100vh;
+  width: 100%;
 }
 .jd-sidebar {
   width: var(--jd-sidebar-width);
@@ -305,6 +306,7 @@ body {
 }
 .jd-main {
   flex: 1;
+  min-width: 0;
   margin-left: var(--jd-sidebar-width);
   min-height: 100vh;
   display: flex;
@@ -317,7 +319,13 @@ body {
     transition: transform 200ms ease;
   }
   .jd-sidebar.open { transform: translateX(0); }
-  .jd-main { margin-left: 0; }
+  .jd-main {
+    margin-left: 0;
+    min-width: 0;
+  }
+  .jd-main main {
+    padding: 16px 12px !important;
+  }
 }
 
 /* Sidebar brand accent line */
@@ -376,13 +384,18 @@ body {
 }
 
 @media (max-width: 768px) {
+  .invoice-sheet-card {
+    padding: 24px 16px !important;
+  }
+
   .customer-row-grid,
   .item-row-top,
   .item-row-weights,
   .item-row-charges,
   .address-quad-grid,
   .settings-row-grid,
-  .settings-toggle-grid {
+  .settings-toggle-grid,
+  .invoice-totals-grid {
     grid-template-columns: 1fr !important;
   }
 }

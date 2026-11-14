@@ -275,7 +275,7 @@ export default function JewelleryInvoiceViewPage() {
 
       {/* Printable Invoice Sheet */}
       <div
-        className="jd-card"
+        className="jd-card invoice-sheet-card"
         style={{
           background: 'var(--jd-surface)',
           padding: '36px 40px',
@@ -403,7 +403,10 @@ export default function JewelleryInvoiceViewPage() {
         </div>
 
         {/* Calculation & Terms Breakdown */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '30px', alignItems: 'start', paddingTop: 16, borderTop: '1px solid var(--jd-border)' }}>
+        <div
+          className="invoice-totals-grid"
+          style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '30px', alignItems: 'start', paddingTop: 16, borderTop: '1px solid var(--jd-border)' }}
+        >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {invoice.notes && (
               <div style={{ padding: '12px 14px', background: 'var(--jd-surface-secondary)', borderRadius: 'var(--jd-radius-md)', fontSize: '12px' }}>
@@ -491,7 +494,7 @@ export default function JewelleryInvoiceViewPage() {
         </div>
 
         {/* Signatures */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 48, paddingTop: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24, marginTop: 48, paddingTop: 16 }}>
           <div style={{ width: 180, borderTop: '1px solid var(--jd-border-strong)', textAlign: 'center', fontSize: '11px', color: 'var(--jd-text-muted)', paddingTop: 6 }}>
             Customer Signature
           </div>
