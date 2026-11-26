@@ -131,7 +131,7 @@ export default function AppLayout() {
           </div>
         </main>
 
-        <footer style={{
+        <footer className="jd-app-footer no-print" style={{
           borderTop: '1px solid var(--jd-border)',
           padding: '16px 32px',
           display: 'flex',

@@ -399,3 +399,101 @@ body {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ── Print Styles (A4 Jewellery Tax Invoice) ────────────────────────────────── */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .jd-sidebar,
+  .jd-mobile-topbar,
+  .jd-app-footer,
+  .jd-modal-backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .jd-app-layout {
+    display: block !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+
+  .jd-main {
+    display: block !important;
+    margin-left: 0 !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .jd-main main {
+    padding: 0 !important;
+  }
+
+  .jd-main main > div,
+  .invoice-view-container {
+    max-width: 100% !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+
+  .invoice-sheet-card {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .invoice-table-wrap {
+    overflow: visible !important;
+    margin-bottom: 16px !important;
+  }
+
+  .invoice-sheet-card .jd-table th {
+    padding: 6px 5px !important;
+    font-size: 9.5px !important;
+    white-space: normal !important;
+  }
+
+  .invoice-sheet-card .jd-table td {
+    padding: 7px 5px !important;
+    font-size: 11px !important;
+  }
+
+  .invoice-sheet-card .jd-table td.jd-tabular {
+    white-space: nowrap !important;
+  }
+
+  .invoice-sheet-card .jd-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .invoice-totals-grid {
+    grid-template-columns: 1fr 290px !important;
+    gap: 20px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .invoice-signatures {
+    margin-top: 32px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

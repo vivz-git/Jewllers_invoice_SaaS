@@ -207,10 +207,10 @@ export default function JewelleryInvoiceViewPage() {
   const balancePaise = Math.max(0, (invoice.final_total_paise || 0) - amountPaidPaise);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '960px', margin: '0 auto' }}>
+    <div className="invoice-view-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '960px', margin: '0 auto' }}>
 
       {/* Top Bar: Back & Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+      <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <Link
           to="/invoices"
           className="jd-btn jd-btn-ghost jd-btn-sm"
@@ -262,7 +262,7 @@ export default function JewelleryInvoiceViewPage() {
 
       {/* Notifications */}
       {actionMessage.text && (
-        <div className={`jd-alert jd-alert-${actionMessage.type === 'success' ? 'success' : 'error'}`} style={{ justifyContent: 'space-between' }}>
+        <div className={`no-print jd-alert jd-alert-${actionMessage.type === 'success' ? 'success' : 'error'}`} style={{ justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {actionMessage.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
             <span>{actionMessage.text}</span>
@@ -367,7 +367,7 @@ export default function JewelleryInvoiceViewPage() {
         </div>
 
         {/* Line Items Table */}
-        <div style={{ overflowX: 'auto', marginBottom: 24 }}>
+        <div className="invoice-table-wrap" style={{ overflowX: 'auto', marginBottom: 24 }}>
           <table className="jd-table">
             <thead>
               <tr>
@@ -494,7 +494,7 @@ export default function JewelleryInvoiceViewPage() {
         </div>
 
         {/* Signatures */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24, marginTop: 48, paddingTop: 16 }}>
+        <div className="invoice-signatures" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 24, marginTop: 48, paddingTop: 16 }}>
           <div style={{ width: 180, borderTop: '1px solid var(--jd-border-strong)', textAlign: 'center', fontSize: '11px', color: 'var(--jd-text-muted)', paddingTop: 6 }}>
             Customer Signature
           </div>
@@ -507,7 +507,7 @@ export default function JewelleryInvoiceViewPage() {
 
       {/* Payment History Section (Issued Bills) */}
       {!isDraft && (
-        <div className="jd-card" style={{ padding: '20px 24px' }}>
+        <div className="jd-card no-print" style={{ padding: '20px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <CreditCard size={15} style={{ color: 'var(--jd-brass)' }} />
