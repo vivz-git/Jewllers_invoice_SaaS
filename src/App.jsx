@@ -7,12 +7,15 @@ import AppLayout from './components/layout/AppLayout.jsx';
 // Pages
 import LoginPage from './pages/LoginPage.jsx';
 import SignUpPage from './pages/SignUpPage.jsx';
+import AuthCallbackPage from './pages/AuthCallbackPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import ClientsPage from './pages/ClientsPage.jsx';
 import InvoicesListPage from './pages/InvoicesListPage.jsx';
 import InvoiceCreateEditPage from './pages/InvoiceCreateEditPage.jsx';
 import InvoiceViewPage from './pages/InvoiceViewPage.jsx';
+import JewelleryBillingPage from './pages/JewelleryBillingPage.jsx';
+import JewelleryInvoiceViewPage from './pages/JewelleryInvoiceViewPage.jsx';
 
 export default function App() {
   return (
@@ -22,6 +25,7 @@ export default function App() {
           {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
           {/* Protected Application Routes */}
           <Route
@@ -40,6 +44,9 @@ export default function App() {
             <Route path="invoices/new" element={<InvoiceCreateEditPage />} />
             <Route path="invoices/:id" element={<InvoiceViewPage />} />
             <Route path="invoices/:id/edit" element={<InvoiceCreateEditPage />} />
+            <Route path="billing" element={<JewelleryBillingPage />} />
+            <Route path="billing/:id" element={<JewelleryBillingPage />} />
+            <Route path="jewellery/invoices/:id" element={<JewelleryInvoiceViewPage />} />
           </Route>
 
           {/* Catch-all */}

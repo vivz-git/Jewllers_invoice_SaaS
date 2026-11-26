@@ -87,7 +87,7 @@ BEGIN
     -- 4. Calculate invoice-level discount
     IF p_discount_type = 'percentage' THEN
         IF p_discount_value < 0 OR p_discount_value > 10000 THEN
-            RAISE EXCEPTION 'Percentage discount must be between 0 and 10000 basis points (0-100%).';
+            RAISE EXCEPTION 'Percentage discount must be between 0 and 10000 basis points (0-100%%).';
         END IF;
         v_discount_amount := ROUND((v_subtotal * p_discount_value) / 10000.0);
     ELSIF p_discount_type = 'fixed' THEN
@@ -104,7 +104,7 @@ BEGIN
     -- 5. Calculate tax
     IF p_tax_rate > 0 THEN
         IF p_tax_rate > 100 THEN
-            RAISE EXCEPTION 'Tax rate cannot exceed 100%.';
+            RAISE EXCEPTION 'Tax rate cannot exceed 100%%.';
         END IF;
         v_tax_amount := ROUND((v_taxable_amount * p_tax_rate) / 100.0);
     ELSE
@@ -184,5 +184,5 @@ BEGIN
 
     RETURN v_invoice_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 

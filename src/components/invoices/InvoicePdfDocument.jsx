@@ -274,7 +274,7 @@ export default function InvoicePdfDocument({ invoice }) {
 
         {/* Footer */}
         <Text style={styles.footerText}>
-          Thank you for your business! &bull; InvoiceDesk
+          Thank you for your business!
         </Text>
       </Page>
     </Document>

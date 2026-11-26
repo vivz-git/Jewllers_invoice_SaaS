@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useProfile } from '../hooks/useProfile.js';
+import { useAuth } from '../hooks/useAuth.jsx';
 import { CURRENCY_DECIMALS } from '../lib/calculations.js';
 import { Building2, Save, Loader2, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
 const COMMON_CURRENCIES = [
+  { code: 'INR', name: 'Indian Rupee (₹)' },
   { code: 'USD', name: 'US Dollar ($)' },
   { code: 'EUR', name: 'Euro (€)' },
   { code: 'GBP', name: 'British Pound (£)' },
-  { code: 'INR', name: 'Indian Rupee (₹)' },
   { code: 'CAD', name: 'Canadian Dollar ($)' },
   { code: 'AUD', name: 'Australian Dollar ($)' },
   { code: 'JPY', name: 'Japanese Yen (¥)' },
@@ -16,6 +17,7 @@ const COMMON_CURRENCIES = [
 
 export default function ProfilePage() {
   const { profile, loading, saving, error, saveProfile } = useProfile();
+  const { user } = useAuth();
 
   const [formData, setFormData] = useState({
     business_name: '',
@@ -27,9 +29,15 @@ export default function ProfilePage() {
     state: '',
     postal_code: '',
     country: '',
-    default_currency: 'USD',
+    default_currency: 'INR',
     default_tax_rate: '0.00',
     invoice_prefix: 'INV',
+    jewellery_invoice_prefix: 'JWL',
+    gstin: '',
+    state_code: '',
+    is_gst_registered: true,
+    pan: '',
+    authorized_signatory: '',
   });
 
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
@@ -38,7 +46,7 @@ export default function ProfilePage() {
     if (profile) {
       setFormData({
         business_name: profile.business_name || '',
-        contact_email: profile.contact_email || '',
+        contact_email: profile.contact_email || user?.email || '',
         contact_phone: profile.contact_phone || '',
         address_line1: profile.address_line1 || '',
         address_line2: profile.address_line2 || '',
@@ -46,12 +54,23 @@ export default function ProfilePage() {
         state: profile.state || '',
         postal_code: profile.postal_code || '',
         country: profile.country || '',
-        default_currency: profile.default_currency || 'USD',
+        default_currency: profile.default_currency || 'INR',
         default_tax_rate: profile.default_tax_rate !== undefined ? String(profile.default_tax_rate) : '0.00',
         invoice_prefix: profile.invoice_prefix || 'INV',
+        jewellery_invoice_prefix: profile.jewellery_invoice_prefix || 'JWL',
+        gstin: profile.gstin || '',
+        state_code: profile.state_code || '',
+        is_gst_registered: profile.is_gst_registered !== undefined ? Boolean(profile.is_gst_registered) : true,
+        pan: profile.pan || '',
+        authorized_signatory: profile.authorized_signatory || '',
       });
+    } else if (user?.email) {
+      setFormData((prev) => ({
+        ...prev,
+        contact_email: prev.contact_email || user.email,
+      }));
     }
-  }, [profile]);
+  }, [profile, user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -77,189 +96,273 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
-        <p className="text-sm text-slate-500">Loading business profile...</p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 16px' }}>
+        <Loader2 size={28} style={{ color: 'var(--jd-brass)', animation: 'jd-spin 0.7s linear infinite', marginBottom: 10 }} />
+        <p style={{ fontSize: '13px', color: 'var(--jd-text-secondary)' }}>Loading business profile…</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '840px', margin: '0 auto' }}>
+
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Business Profile</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Configure your business branding, default currency, and numbering prefix.
+        <h1 className="jd-page-heading">Business Profile</h1>
+        <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', marginTop: 3 }}>
+          Configure showroom branding, GSTIN, invoice prefixes, and statutory signatory.
         </p>
       </div>
 
       {/* Snapshot Note Banner */}
-      <div className="p-4 rounded-xl bg-blue-50/80 border border-blue-200/80 flex items-start gap-3 text-blue-800 text-xs sm:text-sm">
-        <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+      <div className="jd-alert jd-alert-info">
+        <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong className="font-semibold">Historical Integrity Protection:</strong> Updates made here will apply to newly created invoices. Existing issued (sent or paid) invoices will retain their original frozen business snapshots.
+          <strong style={{ fontWeight: 600 }}>Historical Integrity Protection:</strong> Updates saved here apply to new bills. Issued statutory tax invoices freeze and retain their original historical business snapshots.
         </div>
       </div>
 
       {/* Status Messages */}
       {statusMessage.text && (
-        <div
-          className={`p-4 rounded-xl flex items-start gap-3 text-sm ${
-            statusMessage.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}
-        >
-          {statusMessage.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
-          )}
-          <span>{statusMessage.text}</span>
+        <div className={`jd-alert jd-alert-${statusMessage.type === 'success' ? 'success' : 'error'}`} style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {statusMessage.type === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
+            <span>{statusMessage.text}</span>
+          </div>
+          <button type="button" onClick={() => setStatusMessage({ type: '', text: '' })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>
+            <X size={14} />
+          </button>
         </div>
       )}
 
       {/* Profile Form */}
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
-        <div className="border-b border-slate-100 pb-5">
-          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-indigo-600" />
-            Business Details
-          </h2>
-        </div>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Business Name <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="business_name"
-              required
-              value={formData.business_name}
-              onChange={handleChange}
-              placeholder="e.g. Acme Studio LLC"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
+        {/* 1. Business Identity & Contact */}
+        <div className="jd-card" style={{ padding: '24px' }}>
+          <span className="jd-section-heading">Business Identity &amp; Contact</span>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Contact Email
-            </label>
-            <input
-              type="email"
-              name="contact_email"
-              value={formData.contact_email}
-              onChange={handleChange}
-              placeholder="billing@acmestudio.com"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: 14 }}>
+            <div style={{ gridColumn: 'span 2' }}>
+              <label className="jd-label">Showroom / Business Name <span style={{ color: 'var(--jd-danger)' }}>*</span></label>
+              <input
+                type="text"
+                name="business_name"
+                required
+                value={formData.business_name}
+                onChange={handleChange}
+                placeholder="e.g. Tanishq Jewellers / Verma Sons Jewellers"
+                className="jd-input"
+              />
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Contact Phone
-            </label>
-            <input
-              type="tel"
-              name="contact_phone"
-              value={formData.contact_phone}
-              onChange={handleChange}
-              placeholder="+1 (555) 000-0000"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Street Address
-            </label>
-            <input
-              type="text"
-              name="address_line1"
-              value={formData.address_line1}
-              onChange={handleChange}
-              placeholder="123 Creative Blvd, Suite 400"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              City
-            </label>
-            <input
-              type="text"
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              placeholder="San Francisco"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              State / Province
-            </label>
-            <input
-              type="text"
-              name="state"
-              value={formData.state}
-              onChange={handleChange}
-              placeholder="CA"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Postal Code
-            </label>
-            <input
-              type="text"
-              name="postal_code"
-              value={formData.postal_code}
-              onChange={handleChange}
-              placeholder="94103"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Country
-            </label>
-            <input
-              type="text"
-              name="country"
-              value={formData.country}
-              onChange={handleChange}
-              placeholder="United States"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
-            />
-          </div>
-        </div>
-
-        {/* Invoice & Currency Settings */}
-        <div className="pt-6 border-t border-slate-100">
-          <h2 className="text-base font-semibold text-slate-900 mb-4">
-            Financial & Numbering Defaults
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Default Currency
-              </label>
+              <label className="jd-label">Contact Email</label>
+              <input
+                type="email"
+                name="contact_email"
+                value={formData.contact_email}
+                onChange={handleChange}
+                placeholder="billing@jewellers.com"
+                className="jd-input"
+              />
+            </div>
+
+            <div>
+              <label className="jd-label">Contact Phone</label>
+              <input
+                type="tel"
+                name="contact_phone"
+                value={formData.contact_phone}
+                onChange={handleChange}
+                placeholder="+91 98765 43210"
+                className="jd-input jd-tabular"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 2. Showroom Address & Location */}
+        <div className="jd-card" style={{ padding: '24px' }}>
+          <span className="jd-section-heading">Showroom Address &amp; State</span>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div>
+              <label className="jd-label">Street / Shop Address</label>
+              <input
+                type="text"
+                name="address_line1"
+                value={formData.address_line1}
+                onChange={handleChange}
+                placeholder="Shop 12, Zaveri Bazaar / Gold Souk"
+                className="jd-input"
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }} className="address-quad-grid">
+              <div>
+                <label className="jd-label">City</label>
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Mumbai"
+                  className="jd-input"
+                />
+              </div>
+
+              <div>
+                <label className="jd-label">State</label>
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Maharashtra"
+                  className="jd-input"
+                />
+              </div>
+
+              <div>
+                <label className="jd-label">Postal PIN</label>
+                <input
+                  type="text"
+                  name="postal_code"
+                  value={formData.postal_code}
+                  onChange={handleChange}
+                  placeholder="400002"
+                  className="jd-input jd-tabular"
+                />
+              </div>
+
+              <div>
+                <label className="jd-label">Country</label>
+                <input
+                  type="text"
+                  name="country"
+                  value={formData.country}
+                  onChange={handleChange}
+                  placeholder="India"
+                  className="jd-input"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. GST, Statutory & Jewellery Compliance */}
+        <div className="jd-card" style={{ padding: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <span className="jd-section-heading" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
+              GST &amp; Statutory Jewellery Compliance
+            </span>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '12px', fontWeight: 600, color: 'var(--jd-text)', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                name="is_gst_registered"
+                checked={formData.is_gst_registered}
+                onChange={(e) => setFormData((prev) => ({ ...prev, is_gst_registered: e.target.checked }))}
+              />
+              <span>GST Registered</span>
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: 14 }}>
+            <div>
+              <label className="jd-label">GSTIN {formData.is_gst_registered && <span style={{ color: 'var(--jd-danger)' }}>*</span>}</label>
+              <input
+                type="text"
+                name="gstin"
+                maxLength={15}
+                value={formData.gstin}
+                onChange={(e) => {
+                  const val = e.target.value.toUpperCase();
+                  setFormData((prev) => {
+                    const stCode = val.length >= 2 && /^\d{2}/.test(val) ? val.substring(0, 2) : prev.state_code;
+                    return { ...prev, gstin: val, state_code: stCode };
+                  });
+                }}
+                placeholder="27ABCDE1234F1Z5"
+                className="jd-input jd-tabular"
+                style={{ textTransform: 'uppercase' }}
+              />
+              <div style={{ fontSize: '11px', color: 'var(--jd-text-muted)', marginTop: 2 }}>15-character statutory GSTIN</div>
+            </div>
+
+            <div>
+              <label className="jd-label">State Code (2 Digits)</label>
+              <input
+                type="text"
+                name="state_code"
+                maxLength={2}
+                value={formData.state_code}
+                onChange={handleChange}
+                placeholder="27"
+                className="jd-input jd-tabular"
+              />
+              <div style={{ fontSize: '11px', color: 'var(--jd-text-muted)', marginTop: 2 }}>e.g. 27 (MH), 07 (DL), 29 (KA)</div>
+            </div>
+
+            <div>
+              <label className="jd-label">PAN</label>
+              <input
+                type="text"
+                name="pan"
+                maxLength={10}
+                value={formData.pan}
+                onChange={(e) => setFormData((prev) => ({ ...prev, pan: e.target.value.toUpperCase() }))}
+                placeholder="ABCDE1234F"
+                className="jd-input jd-tabular"
+                style={{ textTransform: 'uppercase' }}
+              />
+              <div style={{ fontSize: '11px', color: 'var(--jd-text-muted)', marginTop: 2 }}>Permanent Account Number</div>
+            </div>
+
+            <div style={{ gridColumn: 'span 2' }}>
+              <label className="jd-label">Authorized Signatory / Proprietor Name</label>
+              <input
+                type="text"
+                name="authorized_signatory"
+                value={formData.authorized_signatory}
+                onChange={handleChange}
+                placeholder="e.g. Rajesh S. Verma (Proprietor)"
+                className="jd-input"
+              />
+              <div style={{ fontSize: '11px', color: 'var(--jd-text-muted)', marginTop: 2 }}>Appears on bill printouts and PDF statutory signatures</div>
+            </div>
+
+            <div>
+              <label className="jd-label">Jewellery Bill Prefix</label>
+              <input
+                type="text"
+                name="jewellery_invoice_prefix"
+                maxLength={5}
+                value={formData.jewellery_invoice_prefix}
+                onChange={(e) => setFormData((prev) => ({ ...prev, jewellery_invoice_prefix: e.target.value.toUpperCase() }))}
+                placeholder="JWL"
+                className="jd-input jd-tabular"
+                style={{ textTransform: 'uppercase' }}
+              />
+              <div style={{ fontSize: '11px', color: 'var(--jd-text-muted)', marginTop: 2 }}>
+                e.g. {formData.jewellery_invoice_prefix || 'JWL'}/26-27/0001
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Generic Defaults */}
+        <div className="jd-card" style={{ padding: '24px' }}>
+          <span className="jd-section-heading">Generic Defaults</span>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px' }}>
+            <div>
+              <label className="jd-label">Default Currency</label>
               <select
                 name="default_currency"
                 value={formData.default_currency}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm bg-white"
+                className="jd-input jd-select"
               >
                 {COMMON_CURRENCIES.map((curr) => (
                   <option key={curr.code} value={curr.code}>
@@ -267,15 +370,10 @@ export default function ProfilePage() {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-slate-500 mt-1">
-                Precision: {CURRENCY_DECIMALS[formData.default_currency] ?? 2} decimal places.
-              </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Default Tax Rate (%)
-              </label>
+              <label className="jd-label">Default Generic Tax (%)</label>
               <input
                 type="number"
                 step="0.01"
@@ -285,47 +383,40 @@ export default function ProfilePage() {
                 value={formData.default_tax_rate}
                 onChange={handleChange}
                 placeholder="0.00"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm"
+                className="jd-input jd-tabular"
               />
-              <p className="text-xs text-slate-500 mt-1">
-                Applied to new invoices automatically.
-              </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Invoice Number Prefix
-              </label>
+              <label className="jd-label">Generic Prefix</label>
               <input
                 type="text"
                 name="invoice_prefix"
                 value={formData.invoice_prefix}
                 onChange={handleChange}
                 placeholder="INV"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm uppercase"
+                className="jd-input jd-tabular"
+                style={{ textTransform: 'uppercase' }}
               />
-              <p className="text-xs text-slate-500 mt-1">
-                e.g. {formData.invoice_prefix || 'INV'}-0001
-              </p>
             </div>
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-4 flex justify-end">
+        {/* Save Button */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+            className="jd-btn jd-btn-primary jd-btn-lg"
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Saving Profile...</span>
+                <Loader2 size={16} className="jd-spinner" />
+                <span>Saving Profile…</span>
               </>
             ) : (
               <>
-                <Save className="w-4 h-4" />
+                <Save size={16} />
                 <span>Save Business Profile</span>
               </>
             )}
@@ -335,4 +426,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-

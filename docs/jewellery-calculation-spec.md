@@ -1,7 +1,8 @@
-# JewelleryDesk — Calculation & Billing Specification (Phase 1)
+# Atharv Alankar — Calculation & Billing Specification (Phase 1)
 
-> **Document Type:** Business Requirements & Mathematical Specification  
-> **Status:** Draft for Human Sign-Off (Phase 1)  
+> **Document Type:** Business Requirements & Mathematical Specification
+> **Product Name:** Atharv Alankar (Short Name: Atharv)
+> **Tagline:** Jewellery Billing & Business Desk
 > **Target Jurisdiction:** India (Indian Retail Gold Jewellery Billing)  
 > **Currency:** Indian Rupee (INR / ₹), Minor Units: Paise (1 Rupee = 100 Paise)  
 > **Weight Units:** Grams (g), Precision: 3 Decimal Places (Milligrams / mg)

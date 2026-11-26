@@ -35,6 +35,9 @@ export default function ClientsPage() {
     state: '',
     postal_code: '',
     country: '',
+    gstin: '',
+    state_code: '',
+    pan: '',
   });
 
   const openCreateModal = () => {
@@ -49,6 +52,9 @@ export default function ClientsPage() {
       state: '',
       postal_code: '',
       country: '',
+      gstin: '',
+      state_code: '',
+      pan: '',
     });
     setFormError('');
     setModalOpen(true);
@@ -66,6 +72,9 @@ export default function ClientsPage() {
       state: client.state || '',
       postal_code: client.postal_code || '',
       country: client.country || '',
+      gstin: client.gstin || '',
+      state_code: client.state_code || '',
+      pan: client.pan || '',
     });
     setFormError('');
     setModalOpen(true);
@@ -76,7 +85,7 @@ export default function ClientsPage() {
     setFormError('');
 
     if (!formData.name.trim()) {
-      setFormError('Client name is required.');
+      setFormError('Customer name is required.');
       return;
     }
 
@@ -84,28 +93,28 @@ export default function ClientsPage() {
       setFormSubmitting(true);
       if (editingClient) {
         await updateClient(editingClient.id, formData);
-        setActionMessage({ type: 'success', text: `Client "${formData.name}" updated successfully.` });
+        setActionMessage({ type: 'success', text: `Customer "${formData.name}" updated successfully.` });
       } else {
         await createClient(formData);
-        setActionMessage({ type: 'success', text: `Client "${formData.name}" added successfully.` });
+        setActionMessage({ type: 'success', text: `Customer "${formData.name}" added successfully.` });
       }
       setModalOpen(false);
     } catch (err) {
-      setFormError(err.message || 'Failed to save client.');
+      setFormError(err.message || 'Failed to save customer.');
     } finally {
       setFormSubmitting(false);
     }
   };
 
   const handleDelete = async (client) => {
-    const confirmed = window.confirm(`Are you sure you want to delete client "${client.name}"?`);
+    const confirmed = window.confirm(`Delete customer "${client.name}"?`);
     if (!confirmed) return;
 
     try {
       await deleteClient(client.id);
-      setActionMessage({ type: 'success', text: `Client "${client.name}" deleted.` });
+      setActionMessage({ type: 'success', text: `Customer "${client.name}" deleted.` });
     } catch (err) {
-      setActionMessage({ type: 'error', text: err.message || 'Failed to delete client.' });
+      setActionMessage({ type: 'error', text: err.message || 'Failed to delete customer.' });
     }
   };
 
@@ -113,295 +122,342 @@ export default function ClientsPage() {
     const q = searchQuery.toLowerCase();
     return (
       c.name.toLowerCase().includes(q) ||
+      (c.phone && c.phone.toLowerCase().includes(q)) ||
+      (c.gstin && c.gstin.toLowerCase().includes(q)) ||
       (c.email && c.email.toLowerCase().includes(q)) ||
       (c.city && c.city.toLowerCase().includes(q))
     );
   });
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Clients</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage your client directory for invoicing.
+          <h1 className="jd-page-heading">Customer Directory</h1>
+          <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', marginTop: 3 }}>
+            Manage jewellery customer accounts, contact details, addresses, and GSTINs.
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+          className="jd-btn jd-btn-primary"
         >
-          <UserPlus className="w-4 h-4" />
-          <span>New Client</span>
+          <UserPlus size={14} /> Add Customer
         </button>
       </div>
 
       {/* Action Notification */}
       {actionMessage.text && (
-        <div
-          className={`p-4 rounded-xl flex items-start gap-3 text-sm ${
-            actionMessage.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}
-        >
-          {actionMessage.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-600 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-600 mt-0.5" />
-          )}
-          <span className="flex-1">{actionMessage.text}</span>
-          <button
-            onClick={() => setActionMessage({ type: '', text: '' })}
-            className="text-slate-400 hover:text-slate-600"
-          >
-            <X className="w-4 h-4" />
+        <div className={`jd-alert jd-alert-${actionMessage.type === 'success' ? 'success' : 'error'}`} style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {actionMessage.type === 'success' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
+            <span>{actionMessage.text}</span>
+          </div>
+          <button onClick={() => setActionMessage({ type: '', text: '' })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>
+            <X size={14} />
           </button>
         </div>
       )}
 
       {/* Search & Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center gap-3">
-        <Search className="w-5 h-5 text-slate-400 flex-shrink-0" />
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        background: 'var(--jd-surface)', border: '1px solid var(--jd-border)',
+        borderRadius: 'var(--jd-radius-md)', padding: '8px 14px',
+      }}>
+        <Search size={14} style={{ color: 'var(--jd-text-muted)', flexShrink: 0 }} />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search clients by name, email, or city..."
-          className="w-full text-sm text-slate-900 focus:outline-none placeholder-slate-400"
+          placeholder="Search customers by name, phone, city, or GSTIN…"
+          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontSize: '13px', color: 'var(--jd-text)' }}
         />
+        {searchQuery && (
+          <button onClick={() => setSearchQuery('')} className="jd-btn jd-btn-ghost jd-btn-icon jd-btn-sm">
+            <X size={12} />
+          </button>
+        )}
       </div>
 
-      {/* Clients List / State */}
+      {/* Clients Table / List */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center p-12">
-          <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
-          <p className="text-sm text-slate-500">Loading clients...</p>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 16px' }}>
+          <Loader2 size={24} style={{ color: 'var(--jd-brass)', animation: 'jd-spin 0.7s linear infinite', marginBottom: 10 }} />
+          <p style={{ fontSize: '13px', color: 'var(--jd-text-secondary)' }}>Loading customer directory…</p>
         </div>
       ) : filteredClients.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-          <Users className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-slate-800">
-            {searchQuery ? 'No clients match your search' : 'No clients yet'}
-          </h3>
-          <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+        <div className="jd-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
+          <Users size={32} style={{ color: 'var(--jd-border)', margin: '0 auto 12px' }} />
+          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--jd-text)', marginBottom: 6 }}>
+            {searchQuery ? 'No customers match your search' : 'No customers recorded yet'}
+          </p>
+          <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', maxWidth: 320, margin: '0 auto 16px' }}>
             {searchQuery
-              ? 'Try adjusting your search terms.'
-              : 'Create your first client to start sending invoices.'}
+              ? 'Try adjusting your search criteria.'
+              : 'Add customer profiles to quickly bill orders and maintain purchase history.'}
           </p>
           {!searchQuery && (
-            <button
-              onClick={openCreateModal}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium transition-colors"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Add First Client</span>
+            <button onClick={openCreateModal} className="jd-btn jd-btn-primary jd-btn-sm">
+              <UserPlus size={13} /> Add First Customer
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredClients.map((client) => (
-            <div
-              key={client.id}
-              className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:border-slate-300 transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900 text-base">{client.name}</h3>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => openEditModal(client)}
-                      className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                      title="Edit client"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(client)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete client"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+        <div className="jd-card" style={{ overflow: 'hidden' }}>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="jd-table">
+              <thead>
+                <tr>
+                  <th>Customer Name</th>
+                  <th>Phone</th>
+                  <th>City / State</th>
+                  <th>GSTIN</th>
+                  <th>Address</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredClients.map((client) => (
+                  <tr key={client.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, color: 'var(--jd-text)' }}>{client.name}</div>
+                      {client.email && (
+                        <div style={{ fontSize: '11.5px', color: 'var(--jd-text-muted)', marginTop: 2 }}>
+                          {client.email}
+                        </div>
+                      )}
+                    </td>
 
-                <div className="mt-4 space-y-2 text-xs text-slate-600">
-                  {client.email && (
-                    <div className="flex items-center gap-2 truncate">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span className="truncate">{client.email}</span>
-                    </div>
-                  )}
-                  {client.phone && (
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span>{client.phone}</span>
-                    </div>
-                  )}
-                  {(client.city || client.country) && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span>{[client.city, client.state, client.country].filter(Boolean).join(', ')}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+                    <td>
+                      {client.phone ? (
+                        <span className="jd-tabular" style={{ fontWeight: 500 }}>
+                          {client.phone}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--jd-text-muted)' }}>—</span>
+                      )}
+                    </td>
 
-              {client.address_line1 && (
-                <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-400 truncate">
-                  {client.address_line1}
-                </div>
-              )}
-            </div>
-          ))}
+                    <td>
+                      {(client.city || client.state) ? (
+                        <span>
+                          {[client.city, client.state].filter(Boolean).join(', ')}
+                          {client.postal_code ? ` - ${client.postal_code}` : ''}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--jd-text-muted)' }}>—</span>
+                      )}
+                    </td>
+
+                    <td>
+                      {client.gstin ? (
+                        <span className="jd-tabular jd-badge jd-badge-draft" style={{ fontFamily: 'monospace' }}>
+                          {client.gstin}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--jd-text-muted)' }}>—</span>
+                      )}
+                    </td>
+
+                    <td style={{ maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--jd-text-secondary)', fontSize: '12px' }}>
+                      {client.address_line1 || '—'}
+                    </td>
+
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                        <button
+                          onClick={() => openEditModal(client)}
+                          className="jd-btn jd-btn-ghost jd-btn-icon jd-btn-sm"
+                          title="Edit Customer"
+                        >
+                          <Edit2 size={13} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(client)}
+                          className="jd-btn jd-btn-ghost jd-btn-icon jd-btn-sm"
+                          title="Delete Customer"
+                          style={{ color: 'var(--jd-danger)' }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* Modal: Add / Edit Client */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-              <h2 className="text-lg font-bold text-slate-900">
-                {editingClient ? 'Edit Client' : 'New Client'}
-              </h2>
+        <div className="jd-modal-backdrop">
+          <div className="jd-modal" style={{ padding: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Users size={16} style={{ color: 'var(--jd-forest)' }} />
+                <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--jd-text)' }}>
+                  {editingClient ? 'Edit Customer' : 'New Customer'}
+                </span>
+              </div>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="jd-btn jd-btn-ghost jd-btn-icon jd-btn-sm"
               >
-                <X className="w-5 h-5" />
+                <X size={16} />
               </button>
             </div>
 
             {formError && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <div className="jd-alert jd-alert-error" style={{ marginBottom: 14 }}>
+                <AlertCircle size={14} />
                 <span>{formError}</span>
               </div>
             )}
 
-            <form onSubmit={handleFormSubmit} className="space-y-4">
+            <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Client Name <span className="text-red-500">*</span>
-                </label>
+                <label className="jd-label">Customer Name <span style={{ color: 'var(--jd-danger)' }}>*</span></label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Acme Corporation"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  placeholder="e.g. Ramesh S. Patel"
+                  className="jd-input"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="client@acme.com"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone
-                  </label>
+                  <label className="jd-label">Phone</label>
                   <input
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+1 555-0199"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                    placeholder="9876543210"
+                    className="jd-input jd-tabular"
+                  />
+                </div>
+
+                <div>
+                  <label className="jd-label">Email</label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="customer@email.com"
+                    className="jd-input"
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="jd-label">GSTIN (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={formData.gstin}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase();
+                      const stCode = val.length >= 2 && /^\d{2}/.test(val) ? val.substring(0, 2) : formData.state_code;
+                      setFormData({ ...formData, gstin: val, state_code: stCode });
+                    }}
+                    placeholder="27ABCDE1234F1Z5"
+                    className="jd-input jd-tabular"
+                    style={{ textTransform: 'uppercase' }}
+                  />
+                </div>
+
+                <div>
+                  <label className="jd-label">PAN (Optional)</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={formData.pan}
+                    onChange={(e) => setFormData({ ...formData, pan: e.target.value.toUpperCase() })}
+                    placeholder="ABCDE1234F"
+                    className="jd-input jd-tabular"
+                    style={{ textTransform: 'uppercase' }}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Billing Address
-                </label>
+                <label className="jd-label">Billing Address</label>
                 <input
                   type="text"
                   value={formData.address_line1}
                   onChange={(e) => setFormData({ ...formData, address_line1: e.target.value })}
-                  placeholder="Street address or P.O. Box"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  placeholder="Street / Shop / Building address"
+                  className="jd-input"
                 />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 90px', gap: '10px' }}>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    City
-                  </label>
+                  <label className="jd-label">City</label>
                   <input
                     type="text"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    placeholder="New York"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                    placeholder="Mumbai"
+                    className="jd-input"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    State / Zip
-                  </label>
+                  <label className="jd-label">State</label>
                   <input
                     type="text"
                     value={formData.state}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                    placeholder="NY 10001"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                    placeholder="Maharashtra"
+                    className="jd-input"
                   />
                 </div>
 
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Country
-                  </label>
+                <div>
+                  <label className="jd-label">PIN</label>
                   <input
                     type="text"
-                    value={formData.country}
-                    onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    placeholder="USA"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                    maxLength={10}
+                    value={formData.postal_code}
+                    onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })}
+                    placeholder="400001"
+                    className="jd-input jd-tabular"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl"
+                  className="jd-btn jd-btn-secondary jd-btn-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+                  className="jd-btn jd-btn-primary jd-btn-sm"
                 >
-                  {formSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingClient ? 'Update Client' : 'Save Client'}</span>
+                  {formSubmitting && <Loader2 size={13} className="jd-spinner" />}
+                  <span>{editingClient ? 'Update Customer' : 'Save Customer'}</span>
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
     </div>
   );
 }
-

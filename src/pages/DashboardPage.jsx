@@ -1,279 +1,310 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useInvoices } from '../hooks/useInvoices.js';
 import { useProfile } from '../hooks/useProfile.js';
-import StatusBadge from '../components/invoices/StatusBadge.jsx';
-import { formatCurrency } from '../lib/calculations.js';
-import { formatDateDisplay } from '../lib/dates.js';
+import { useJewelleryInvoices } from '../hooks/useJewelleryInvoices.js';
+import { useInvoices } from '../hooks/useInvoices.js';
+import { formatPaiseToRupees } from '../lib/jewelleryCalculations.js';
 import {
-  FileText,
-  DollarSign,
-  AlertTriangle,
-  CheckCircle2,
-  Plus,
+  Gem,
   ArrowRight,
   Loader2,
   Building2,
+  UserPlus,
+  CreditCard,
+  FileText,
   Clock,
+  TrendingUp,
+  Receipt,
 } from 'lucide-react';
+
+function MetricCard({ label, value, sub, icon: Icon, iconColor, danger }) {
+  return (
+    <div className="jd-card" style={{ padding: '16px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+        <span style={{
+          fontSize: '11px', fontWeight: 600, color: 'var(--jd-text-secondary)',
+          textTransform: 'uppercase', letterSpacing: '0.05em',
+        }}>
+          {label}
+        </span>
+        <div style={{
+          width: 28, height: 28, borderRadius: 'var(--jd-radius-md)',
+          background: 'var(--jd-surface-secondary)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: iconColor || 'var(--jd-brass)',
+        }}>
+          <Icon size={13} />
+        </div>
+      </div>
+      <div className="jd-tabular" style={{
+        fontSize: '21px', fontWeight: 700, lineHeight: 1.1, marginBottom: '4px',
+        color: danger ? 'var(--jd-danger)' : 'var(--jd-text)',
+      }}>
+        {value}
+      </div>
+      {sub && (
+        <div style={{ fontSize: '11.5px', color: 'var(--jd-text-muted)' }}>{sub}</div>
+      )}
+    </div>
+  );
+}
+
+function PaymentStatusBadge({ inv }) {
+  const isDraft = inv.status === 'draft';
+  if (isDraft) return <span className="jd-badge jd-badge-draft">Draft</span>;
+  if (inv.payment_status === 'paid') return <span className="jd-badge jd-badge-paid">Paid</span>;
+  if (inv.payment_status === 'partially_paid') return <span className="jd-badge jd-badge-partial">Partial</span>;
+  return <span className="jd-badge jd-badge-issued">Unpaid</span>;
+}
 
 export default function DashboardPage() {
   const { profile, loading: profileLoading } = useProfile();
-  const { invoices, loading: invoicesLoading } = useInvoices();
+  const { invoices: jewelleryInvoices, loading: jewelleryLoading } = useJewelleryInvoices();
+  const { invoices: standardInvoices, loading: standardLoading } = useInvoices();
 
-  const loading = profileLoading || invoicesLoading;
+  const loading = profileLoading || jewelleryLoading || standardLoading;
 
-  // Aggregate metrics partitioned strictly by currency
-  const currencyGroups = {};
+  const todayStr = new Date().toISOString().split('T')[0];
 
-  invoices.forEach((inv) => {
-    const curr = inv.currency || 'USD';
-    if (!currencyGroups[curr]) {
-      currencyGroups[curr] = {
-        currency: curr,
-        totalInvoices: 0,
-        paidAmount: 0,
-        paidCount: 0,
-        outstandingAmount: 0,
-        outstandingCount: 0,
-        overdueAmount: 0,
-        overdueCount: 0,
-      };
-    }
+  const todayIssuedInvoices = jewelleryInvoices.filter(
+    (inv) => inv.status === 'issued' && inv.issue_date === todayStr
+  );
+  const todayIssuedSalesPaise = todayIssuedInvoices.reduce(
+    (sum, inv) => sum + (inv.final_total_paise || 0), 0
+  );
 
-    const group = currencyGroups[curr];
-    group.totalInvoices += 1;
+  const allIssuedInvoices = jewelleryInvoices.filter((inv) => inv.status === 'issued');
+  const totalOutstandingPaise = allIssuedInvoices.reduce(
+    (sum, inv) => sum + Math.max(0, (inv.final_total_paise || 0) - (inv.amount_paid_paise || 0)),
+    0
+  );
 
-    if (inv.status === 'paid') {
-      group.paidAmount += inv.total || 0;
-      group.paidCount += 1;
-    } else if (inv.status === 'sent') {
-      group.outstandingAmount += inv.total || 0;
-      group.outstandingCount += 1;
+  const draftInvoicesCount = jewelleryInvoices.filter((inv) => inv.status === 'draft').length;
+  const issuedInvoicesCount = allIssuedInvoices.length;
+  const totalBillsCount = jewelleryInvoices.length;
+  const recentJewelleryInvoices = jewelleryInvoices.slice(0, 7);
 
-      if (inv.is_overdue) {
-        group.overdueAmount += inv.total || 0;
-        group.overdueCount += 1;
-      }
-    }
+  const today = new Date();
+  const dateLabel = today.toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
-
-  const currencies = Object.keys(currencyGroups);
-  const primaryCurrency = profile?.default_currency || 'USD';
-
-  // Recent 5 invoices
-  const recentInvoices = invoices.slice(0, 5);
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-3" />
-        <p className="text-sm text-slate-500">Loading dashboard metrics...</p>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '64px 16px' }}>
+        <Loader2 size={26} style={{ color: 'var(--jd-brass)', animation: 'jd-spin 0.7s linear infinite', marginBottom: 10 }} />
+        <p style={{ fontSize: '13px', color: 'var(--jd-text-secondary)' }}>Loading dashboard…</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Onboarding Banner if Profile is Missing */}
-      {!profile && (
-        <div className="p-5 rounded-2xl bg-indigo-50 border border-indigo-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 bg-indigo-600 text-white rounded-xl">
-              <Building2 className="w-5 h-5" />
-            </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+
+      {/* Onboarding banner */}
+      {(!profile || !profile.business_name) && (
+        <div className="jd-alert jd-alert-warning" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Building2 size={15} style={{ flexShrink: 0 }} />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Set Up Your Business Profile</h2>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Configure your business name, contact information, and default currency before issuing your first invoice.
-              </p>
+              <strong style={{ fontWeight: 700 }}>Set Up Your Jewellery Shop Profile</strong>
+              <div style={{ fontSize: '12px', marginTop: 2, opacity: 0.85 }}>
+                Configure shop name, GSTIN, invoice prefix and signatory before issuing bills.
+              </div>
             </div>
           </div>
-          <Link
-            to="/profile"
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
-          >
-            Configure Profile &rarr;
+          <Link to="/profile" className="jd-btn jd-btn-primary jd-btn-sm">
+            Configure Profile →
           </Link>
         </div>
       )}
 
-      {/* Top Welcome & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Page heading row */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Financial summary and invoice status overview.
-          </p>
+          <h1 className="jd-page-heading">
+            {profile?.business_name || 'Atharv Alankar'}
+          </h1>
+          <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', marginTop: 3 }}>{dateLabel}</p>
         </div>
-        <Link
-          to="/invoices/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium text-sm shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Invoice</span>
-        </Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Link to="/clients" className="jd-btn jd-btn-secondary jd-btn-sm">
+            <UserPlus size={13} /> Add Customer
+          </Link>
+          <Link to="/billing" className="jd-btn jd-btn-primary">
+            <Gem size={14} /> New Jewellery Bill
+          </Link>
+        </div>
       </div>
 
-      {/* Financial Overview Cards (Partitioned by Currency) */}
-      {currencies.length === 0 ? (
-        // Empty State Metrics Card
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Paid Revenue</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-slate-900">
-              {formatCurrency(0, primaryCurrency)}
-            </div>
-            <p className="text-xs text-slate-400 mt-1">0 paid invoices</p>
-          </div>
+      {/* Metric cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+        <MetricCard
+          label="Today's Sales"
+          value={formatPaiseToRupees(todayIssuedSalesPaise)}
+          sub={`${todayIssuedInvoices.length} bill${todayIssuedInvoices.length === 1 ? '' : 's'} issued today`}
+          icon={TrendingUp}
+          iconColor="var(--jd-success)"
+        />
+        <MetricCard
+          label="Outstanding"
+          value={formatPaiseToRupees(totalOutstandingPaise)}
+          sub="Pending customer collection"
+          icon={CreditCard}
+          iconColor="var(--jd-danger)"
+          danger={totalOutstandingPaise > 0}
+        />
+        <MetricCard
+          label="Total Bills"
+          value={totalBillsCount}
+          sub={`${issuedInvoicesCount} issued · ${draftInvoicesCount} draft`}
+          icon={Receipt}
+          iconColor="var(--jd-forest)"
+        />
+        <MetricCard
+          label="Pending Drafts"
+          value={draftInvoicesCount}
+          sub="Unfinalized counter bills"
+          icon={Clock}
+          iconColor="var(--jd-warning)"
+        />
+      </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Outstanding</span>
-              <Clock className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-slate-900">
-              {formatCurrency(0, primaryCurrency)}
-            </div>
-            <p className="text-xs text-slate-400 mt-1">0 pending invoices</p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Overdue</span>
-              <AlertTriangle className="w-4 h-4 text-rose-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-slate-900">
-              {formatCurrency(0, primaryCurrency)}
-            </div>
-            <p className="text-xs text-slate-400 mt-1">0 overdue invoices</p>
-          </div>
-        </div>
-      ) : (
-        // Currencies Grouped
-        currencies.map((curr) => {
-          const stats = currencyGroups[curr];
-          return (
-            <div key={curr} className="space-y-3">
-              {currencies.length > 1 && (
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
-                  Totals in {curr}
-                </div>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                {/* Paid */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                  <div className="flex items-center justify-between text-slate-500 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Paid Revenue</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  </div>
-                  <div className="text-2xl font-extrabold text-emerald-600">
-                    {formatCurrency(stats.paidAmount, curr)}
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {stats.paidCount} {stats.paidCount === 1 ? 'invoice' : 'invoices'} settled
-                  </p>
-                </div>
-
-                {/* Outstanding */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                  <div className="flex items-center justify-between text-slate-500 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Outstanding</span>
-                    <Clock className="w-4 h-4 text-blue-500" />
-                  </div>
-                  <div className="text-2xl font-extrabold text-slate-900">
-                    {formatCurrency(stats.outstandingAmount, curr)}
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {stats.outstandingCount} {stats.outstandingCount === 1 ? 'invoice' : 'invoices'} pending payment
-                  </p>
-                </div>
-
-                {/* Overdue */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                  <div className="flex items-center justify-between text-slate-500 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Overdue</span>
-                    <AlertTriangle className="w-4 h-4 text-rose-500" />
-                  </div>
-                  <div className={`text-2xl font-extrabold ${stats.overdueAmount > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                    {formatCurrency(stats.overdueAmount, curr)}
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {stats.overdueCount} {stats.overdueCount === 1 ? 'invoice' : 'invoices'} past due date
-                  </p>
-                </div>
-              </div>
-            </div>
-          );
-        })
-      )}
-
-      {/* Recent Invoices Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Recent Invoices</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Your latest issued and draft invoices.</p>
+      {/* Recent bills table */}
+      <div className="jd-card" style={{ overflow: 'hidden' }}>
+        <div style={{
+          padding: '14px 20px',
+          borderBottom: '1px solid var(--jd-border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Gem size={13} style={{ color: 'var(--jd-brass)' }} />
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--jd-text)' }}>Recent Jewellery Bills</span>
           </div>
           <Link
             to="/invoices"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+            style={{
+              fontSize: '12px', fontWeight: 600, color: 'var(--jd-forest)',
+              display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none',
+            }}
           >
-            <span>View all</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            View All <ArrowRight size={11} />
           </Link>
         </div>
 
-        {recentInvoices.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No invoices created yet.{' '}
-            <Link to="/invoices/new" className="text-indigo-600 font-semibold hover:underline">
-              Create your first invoice
+        {recentJewelleryInvoices.length === 0 ? (
+          <div style={{ padding: '48px 24px', textAlign: 'center' }}>
+            <Gem size={32} style={{ color: 'var(--jd-border)', margin: '0 auto 12px' }} />
+            <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--jd-text)', marginBottom: 6 }}>
+              No jewellery bills yet
+            </p>
+            <p style={{ fontSize: '12.5px', color: 'var(--jd-text-muted)', marginBottom: 16, maxWidth: 320, margin: '0 auto 16px' }}>
+              Create your first bill to see sales metrics and customer payment history.
+            </p>
+            <Link to="/billing" className="jd-btn jd-btn-primary jd-btn-sm">
+              <Gem size={13} /> Create First Bill
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="jd-table">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50 text-xs font-semibold text-slate-400 uppercase">
-                  <th className="py-3 px-6">Invoice #</th>
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Due Date</th>
-                  <th className="py-3 px-4 text-right">Amount</th>
-                  <th className="py-3 px-6 text-right">Status</th>
+                <tr>
+                  <th>Invoice #</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th style={{ textAlign: 'center' }}>Status</th>
+                  <th style={{ textAlign: 'right' }}>Total</th>
+                  <th style={{ textAlign: 'right' }}>Balance</th>
+                  <th style={{ textAlign: 'right' }}></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {recentInvoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3.5 px-6 font-semibold text-indigo-600">
-                      <Link to={`/invoices/${inv.id}`} className="hover:underline">
-                        {inv.invoice_number}
-                      </Link>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-700">
-                      {inv.clients?.name || 'Client'}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-500">
-                      {formatDateDisplay(inv.due_date)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-bold text-slate-900">
-                      {formatCurrency(inv.total, inv.currency)}
-                    </td>
-                    <td className="py-3.5 px-6 text-right">
-                      <StatusBadge status={inv.status} isOverdue={inv.is_overdue} />
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {recentJewelleryInvoices.map((inv) => {
+                  const isDraft = inv.status === 'draft';
+                  const balance = Math.max(0, (inv.final_total_paise || 0) - (inv.amount_paid_paise || 0));
+                  const customerName = inv.client?.name || inv.client_snapshot?.name || 'Walk-in Customer';
+
+                  return (
+                    <tr key={inv.id}>
+                      <td>
+                        <Link
+                          to={`/jewellery/invoices/${inv.id}`}
+                          className="jd-tabular"
+                          style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--jd-forest)', textDecoration: 'none' }}
+                        >
+                          {inv.invoice_number}
+                        </Link>
+                      </td>
+                      <td style={{ fontWeight: 500 }}>{customerName}</td>
+                      <td className="jd-tabular" style={{ fontSize: '12px', color: 'var(--jd-text-secondary)' }}>
+                        {inv.issue_date}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <PaymentStatusBadge inv={inv} />
+                      </td>
+                      <td className="jd-tabular" style={{ textAlign: 'right', fontWeight: 600 }}>
+                        {formatPaiseToRupees(inv.final_total_paise)}
+                      </td>
+                      <td className="jd-tabular" style={{ textAlign: 'right', fontWeight: 600 }}>
+                        {isDraft ? (
+                          <span style={{ color: 'var(--jd-text-muted)' }}>—</span>
+                        ) : balance > 0 ? (
+                          <span style={{ color: 'var(--jd-danger)' }}>{formatPaiseToRupees(balance)}</span>
+                        ) : (
+                          <span style={{ color: 'var(--jd-success)' }}>Nil</span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <Link
+                          to={isDraft ? `/billing?draftId=${inv.id}` : `/jewellery/invoices/${inv.id}`}
+                          style={{ fontSize: '12px', fontWeight: 600, color: 'var(--jd-forest)', textDecoration: 'none' }}
+                        >
+                          {isDraft ? 'Edit →' : 'View →'}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      {/* Quick actions */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <Link to="/billing" className="jd-btn jd-btn-secondary jd-btn-sm">
+          <Gem size={13} /> New Bill
+        </Link>
+        <Link to="/clients" className="jd-btn jd-btn-secondary jd-btn-sm">
+          <UserPlus size={13} /> Add Customer
+        </Link>
+        <Link to="/invoices" className="jd-btn jd-btn-secondary jd-btn-sm">
+          <FileText size={13} /> All Invoices
+        </Link>
+      </div>
+
+      {/* Standard invoices notice */}
+      {standardInvoices.length > 0 && (
+        <div className="jd-card" style={{
+          padding: '14px 20px', display: 'flex', alignItems: 'center',
+          justifyContent: 'space-between', gap: 12,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <FileText size={13} style={{ color: 'var(--jd-text-secondary)' }} />
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--jd-text)' }}>
+              Standard Service Invoices
+            </span>
+            <span style={{ fontSize: '12px', color: 'var(--jd-text-muted)' }}>
+              {standardInvoices.length} generic invoice{standardInvoices.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+          <Link to="/invoices" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--jd-forest)', textDecoration: 'none' }}>
+            View →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
-

@@ -1,2 +1,499 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* ── JewelleryDesk Design Tokens ───────────────────────────────────────────── */
+:root {
+  --jd-background:        #F5F1E8;
+  --jd-surface:           #FFFEFA;
+  --jd-surface-secondary: #F0ECE3;
+  --jd-forest:            #253E36;
+  --jd-forest-hover:      #1C332C;
+  --jd-forest-active:     #162820;
+  --jd-brass:             #A68A5B;
+  --jd-brass-light:       #C4A97A;
+  --jd-text:              #292923;
+  --jd-text-secondary:    #716F65;
+  --jd-text-muted:        #9E9B92;
+  --jd-border:            #E7E0D4;
+  --jd-border-strong:     #D4CBBC;
+  --jd-success:           #327252;
+  --jd-success-bg:        #EAF3EE;
+  --jd-warning:           #9A6D24;
+  --jd-warning-bg:        #FBF3E3;
+  --jd-danger:            #A64C46;
+  --jd-danger-bg:         #FAEEEE;
+  --jd-info:              #2F6B9C;
+  --jd-info-bg:           #EBF4FB;
+
+  --jd-radius-xs:  4px;
+  --jd-radius-sm:  6px;
+  --jd-radius-md:  8px;
+  --jd-radius-lg:  10px;
+  --jd-radius-xl:  12px;
+  --jd-radius-2xl: 16px;
+
+  --jd-sidebar-width: 240px;
+  --jd-transition: 140ms ease;
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+body {
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+  background: var(--jd-background);
+  color: var(--jd-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ── Typography utilities ────────────────────────────────────────────────────── */
+.jd-serif {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+.jd-tabular {
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Shared component classes ────────────────────────────────────────────────── */
+
+/* Buttons */
+.jd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--jd-radius-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: 'Manrope', system-ui, sans-serif;
+  cursor: pointer;
+  transition: background var(--jd-transition), border-color var(--jd-transition), color var(--jd-transition), opacity var(--jd-transition);
+  border: 1px solid transparent;
+  line-height: 1;
+  white-space: nowrap;
+}
+.jd-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.jd-btn:focus-visible { outline: 2px solid var(--jd-brass); outline-offset: 2px; }
+
+.jd-btn-primary {
+  background: var(--jd-forest);
+  color: #fff;
+  border-color: var(--jd-forest);
+}
+.jd-btn-primary:hover:not(:disabled) { background: var(--jd-forest-hover); border-color: var(--jd-forest-hover); }
+.jd-btn-primary:active:not(:disabled) { background: var(--jd-forest-active); }
+
+.jd-btn-secondary {
+  background: var(--jd-surface);
+  color: var(--jd-text);
+  border-color: var(--jd-border);
+}
+.jd-btn-secondary:hover:not(:disabled) { background: var(--jd-surface-secondary); border-color: var(--jd-border-strong); }
+
+.jd-btn-danger {
+  background: var(--jd-danger-bg);
+  color: var(--jd-danger);
+  border-color: #E8C4C2;
+}
+.jd-btn-danger:hover:not(:disabled) { background: #F4D9D8; }
+
+.jd-btn-ghost {
+  background: transparent;
+  color: var(--jd-text-secondary);
+  border-color: transparent;
+}
+.jd-btn-ghost:hover:not(:disabled) { background: var(--jd-surface-secondary); color: var(--jd-text); }
+
+.jd-btn-sm { padding: 5px 12px; font-size: 12.5px; }
+.jd-btn-lg { padding: 11px 22px; font-size: 14.5px; }
+.jd-btn-icon { padding: 7px; }
+.jd-btn-icon.jd-btn-sm { padding: 5px; }
+
+/* Inputs */
+.jd-input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--jd-radius-md);
+  border: 1px solid var(--jd-border);
+  background: var(--jd-surface);
+  color: var(--jd-text);
+  font-size: 13.5px;
+  font-family: 'Manrope', system-ui, sans-serif;
+  transition: border-color var(--jd-transition), box-shadow var(--jd-transition);
+  outline: none;
+}
+.jd-input::placeholder { color: var(--jd-text-muted); }
+.jd-input:focus {
+  border-color: var(--jd-forest);
+  box-shadow: 0 0 0 3px rgba(37,62,54,0.08);
+}
+.jd-input:disabled { background: var(--jd-surface-secondary); color: var(--jd-text-muted); cursor: not-allowed; }
+.jd-input-sm { padding: 5px 10px; font-size: 12.5px; }
+
+.jd-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23716F65' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+
+.jd-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--jd-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 5px;
+}
+
+/* Cards / Surfaces */
+.jd-card {
+  background: var(--jd-surface);
+  border: 1px solid var(--jd-border);
+  border-radius: var(--jd-radius-xl);
+}
+.jd-card-secondary {
+  background: var(--jd-surface-secondary);
+  border: 1px solid var(--jd-border);
+  border-radius: var(--jd-radius-xl);
+}
+
+/* Status Badges */
+.jd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--jd-radius-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.jd-badge-draft    { background: var(--jd-surface-secondary); color: var(--jd-text-secondary); border: 1px solid var(--jd-border); }
+.jd-badge-issued   { background: var(--jd-warning-bg); color: var(--jd-warning); border: 1px solid #E8D5B0; }
+.jd-badge-paid     { background: var(--jd-success-bg); color: var(--jd-success); border: 1px solid #BDD9CB; }
+.jd-badge-partial  { background: var(--jd-info-bg); color: var(--jd-info); border: 1px solid #B8D8EE; }
+.jd-badge-overdue  { background: var(--jd-danger-bg); color: var(--jd-danger); border: 1px solid #E8C4C2; }
+.jd-badge-sent     { background: var(--jd-info-bg); color: var(--jd-info); border: 1px solid #B8D8EE; }
+
+/* Alerts / Banners */
+.jd-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--jd-radius-lg);
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px solid;
+}
+.jd-alert-error   { background: var(--jd-danger-bg); color: var(--jd-danger); border-color: #E8C4C2; }
+.jd-alert-success { background: var(--jd-success-bg); color: var(--jd-success); border-color: #BDD9CB; }
+.jd-alert-warning { background: var(--jd-warning-bg); color: var(--jd-warning); border-color: #E8D5B0; }
+.jd-alert-info    { background: var(--jd-info-bg); color: var(--jd-info); border-color: #B8D8EE; }
+
+/* Divider */
+.jd-divider { border: none; border-top: 1px solid var(--jd-border); margin: 0; }
+
+/* Table */
+.jd-table { width: 100%; border-collapse: collapse; }
+.jd-table th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--jd-text-secondary);
+  border-bottom: 1px solid var(--jd-border);
+  background: var(--jd-surface-secondary);
+  white-space: nowrap;
+}
+.jd-table th:first-child { border-radius: var(--jd-radius-sm) 0 0 0; }
+.jd-table th:last-child  { border-radius: 0 var(--jd-radius-sm) 0 0; }
+.jd-table td {
+  padding: 11px 12px;
+  font-size: 13px;
+  color: var(--jd-text);
+  border-bottom: 1px solid var(--jd-border);
+  vertical-align: middle;
+}
+.jd-table tr:last-child td { border-bottom: none; }
+.jd-table tbody tr { transition: background var(--jd-transition); }
+.jd-table tbody tr:hover { background: var(--jd-surface-secondary); }
+
+/* Section heading */
+.jd-section-heading {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jd-brass);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--jd-border);
+}
+
+/* Page heading */
+.jd-page-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--jd-text);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Modal backdrop */
+.jd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+.jd-modal {
+  background: var(--jd-surface);
+  border-radius: var(--jd-radius-2xl);
+  border: 1px solid var(--jd-border);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.jd-modal-lg { max-width: 640px; }
+
+/* Spinner */
+.jd-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: jd-spin 0.7s linear infinite;
+}
+@keyframes jd-spin { to { transform: rotate(360deg); } }
+
+/* Sidebar layout helper */
+.jd-app-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+.jd-sidebar {
+  width: var(--jd-sidebar-width);
+  flex-shrink: 0;
+  background: var(--jd-forest);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 40;
+  overflow-y: auto;
+}
+.jd-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--jd-sidebar-width);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--jd-background);
+}
+@media (max-width: 768px) {
+  .jd-sidebar {
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+  }
+  .jd-sidebar.open { transform: translateX(0); }
+  .jd-main {
+    margin-left: 0;
+    min-width: 0;
+  }
+  .jd-main main {
+    padding: 16px 12px !important;
+  }
+}
+
+/* Sidebar brand accent line */
+.jd-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: var(--jd-radius-md);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.72);
+  transition: background var(--jd-transition), color var(--jd-transition);
+  position: relative;
+  margin: 1px 8px;
+  text-decoration: none;
+}
+.jd-nav-item:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.95); }
+.jd-nav-item.active {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  font-weight: 600;
+}
+.jd-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--jd-brass);
+  border-radius: 0 2px 2px 0;
+}
+
+/* ── Responsive Billing & Form Grids ────────────────────────────────────────── */
+.jd-mobile-topbar {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--jd-forest);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+@media (max-width: 768px) {
+  .jd-mobile-topbar {
+    display: flex;
+  }
+}
+
+@media (max-width: 1024px) {
+  .billing-split-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .invoice-sheet-card {
+    padding: 24px 16px !important;
+  }
+
+  .customer-row-grid,
+  .item-row-top,
+  .item-row-weights,
+  .item-row-charges,
+  .address-quad-grid,
+  .settings-row-grid,
+  .settings-toggle-grid,
+  .invoice-totals-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Print Styles (A4 Jewellery Tax Invoice) ────────────────────────────────── */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .jd-sidebar,
+  .jd-mobile-topbar,
+  .jd-app-footer,
+  .jd-modal-backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .jd-app-layout {
+    display: block !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+
+  .jd-main {
+    display: block !important;
+    margin-left: 0 !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .jd-main main {
+    padding: 0 !important;
+  }
+
+  .jd-main main > div,
+  .invoice-view-container {
+    max-width: 100% !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+
+  .invoice-sheet-card {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .invoice-table-wrap {
+    overflow: visible !important;
+    margin-bottom: 16px !important;
+  }
+
+  .invoice-sheet-card .jd-table th {
+    padding: 6px 5px !important;
+    font-size: 9.5px !important;
+    white-space: normal !important;
+  }
+
+  .invoice-sheet-card .jd-table td {
+    padding: 7px 5px !important;
+    font-size: 11px !important;
+  }
+
+  .invoice-sheet-card .jd-table td.jd-tabular {
+    white-space: nowrap !important;
+  }
+
+  .invoice-sheet-card .jd-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .invoice-totals-grid {
+    grid-template-columns: 1fr 290px !important;
+    gap: 20px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .invoice-signatures {
+    margin-top: 32px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

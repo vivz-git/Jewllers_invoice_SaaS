@@ -812,6 +812,47 @@ describe('JewelleryDesk Calculation Engine', () => {
           discountValue: 100,
         })
       ).toThrowError(/Subtotal must be a safe integer in paise/i);
+
+      // Rejects invalid subtotal even when discount is empty, null, undefined, or zero
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: -500,
+          discountType: 'none',
+          discountValue: 0,
+        })
+      ).toThrowError(/Subtotal cannot be negative/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: -1,
+          discountType: null,
+          discountValue: null,
+        })
+      ).toThrowError(/Subtotal cannot be negative/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: 1000.5,
+          discountType: 'none',
+          discountValue: '',
+        })
+      ).toThrowError(/Subtotal must be an integer in paise/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: NaN,
+          discountType: undefined,
+          discountValue: undefined,
+        })
+      ).toThrowError(/Subtotal must be a valid finite number/i);
+
+      expect(() =>
+        calculateDiscountPaise({
+          subtotalPaise: Number.MAX_SAFE_INTEGER + 10,
+          discountType: 'fixed',
+          discountValue: 0,
+        })
+      ).toThrowError(/Subtotal must be a safe integer in paise/i);
     });
 
     it('calculates Intra-State GST (1.5% CGST + 1.5% SGST = 3.0% total)', () => {
@@ -1049,6 +1090,49 @@ describe('JewelleryDesk Calculation Engine', () => {
 
       // Final Total: 7000000 + 210000 = 7210000 (₹72,100.00)
       expect(bill.finalTotalPaise).toBe(7210000);
+    });
+
+    it('calculates two-item jewellery bill example (Ring ₹33,150 + Pendant ₹15,700, ₹850 disc -> ₹49,440 final total)', () => {
+      const bill = calculateJewelleryBill({
+        items: [
+          // Item 1 — Gold Ring: 4.250 g net @ ₹7,200/g = ₹30,600, making ₹600/g = ₹2,550 -> ₹33,150
+          {
+            grossWeightGrams: 4.25,
+            stoneWeightGrams: 0,
+            goldRatePaisePerGram: 720000,
+            makingChargeMode: 'per_gram',
+            makingRate: 60000,
+            stoneChargesPaise: 0,
+            otherChargesPaise: 0,
+          },
+          // Item 2 — Gold Pendant: 2.000 g net @ ₹7,200/g = ₹14,400, making ₹500/g = ₹1,000, stones ₹300 -> ₹15,700
+          {
+            grossWeightGrams: 2.0,
+            stoneWeightGrams: 0,
+            goldRatePaisePerGram: 720000,
+            makingChargeMode: 'per_gram',
+            makingRate: 50000,
+            stoneChargesPaise: 30000,
+            otherChargesPaise: 0,
+          },
+        ],
+        discountType: 'fixed',
+        discountValue: 85000, // ₹850.00
+        taxRatePercent: 3.0,
+        isInterState: false,
+        enableRoundOff: false,
+      });
+
+      expect(bill.items).toHaveLength(2);
+      expect(bill.items[0].itemTotalPaise).toBe(3315000); // ₹33,150
+      expect(bill.items[1].itemTotalPaise).toBe(1570000); // ₹15,700
+      expect(bill.subtotalPaise).toBe(4885000); // ₹48,850
+      expect(bill.discountPaise).toBe(85000); // ₹850
+      expect(bill.taxableAmountPaise).toBe(4800000); // ₹48,000
+      expect(bill.cgstPaise).toBe(72000); // ₹720
+      expect(bill.sgstPaise).toBe(72000); // ₹720
+      expect(bill.totalTaxPaise).toBe(144000); // ₹1,440
+      expect(bill.finalTotalPaise).toBe(4944000); // ₹49,440
     });
 
     it('calculates an end-to-end inter-state bill (3.0% IGST, CGST and SGST zero)', () => {
