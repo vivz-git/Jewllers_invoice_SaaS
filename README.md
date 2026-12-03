@@ -1,223 +1,94 @@
-# Atharv Alankar — Jewellery Billing & Business Desk
+# Atharv Alankar
 
-**Atharv Alankar** (short name: **Atharv**) is a premium jewellery billing operating system and business desk tailored for independent Indian retail gold jewellery showrooms. It provides precision Indian gold jewellery billing (weights in integer milligrams, purity selection, making charges, 3% GST split, cash round-off), statutory Financial Year invoice sequencing (GST Rule 46(b)), atomic issuing, customer payment tracking, and PDF tax invoice generation, alongside a secondary generic invoicing workflow.
+**Jewellery billing, without the spreadsheet juggling.**
+
+Atharv Alankar is a jewellery billing and business desk built for independent jewellery shops in India. It helps jewellers prepare detailed gold jewellery bills, manage customers, track payments, and download or print invoices from one place.
+
+## What you can do
+
+- **Create jewellery bills** with 24K, 22K, 18K and 14K purity options.
+- **Calculate jewellery pricing** using gross and stone weights, gold rates, making charges, and additional charges.
+- **Choose making-charge methods**: per gram, percentage, or fixed amount.
+- **Manage GST treatment** while preparing a bill, subject to applicable tax rules and validations.
+- **Save drafts** and come back to them before issuing.
+- **Issue invoices** with financial-year-based numbering.
+- **Manage customers** and keep their billing details handy.
+- **Track payments**, including partial payments and balances due.
+- **Download PDFs** or print A4 invoices.
+- **View shop activity** from a dashboard.
+- **Create regular service invoices** through the generic invoicing workflow.
+
+## Built with
+
+- React 19 and Vite
+- Tailwind CSS
+- Supabase (Auth, PostgreSQL, Row Level Security and database functions)
+- React PDF
+
+## Run locally
+
+You'll need Node.js, npm, and a Supabase project for the app's backend.
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/vivz-git/Jewllers_invoice_SaaS.git
+   cd Jewllers_invoice_SaaS
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env.local` file in the project root:
+
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-public-anon-key
+   ```
+
+   Use the public anon/publishable key for the frontend. Never put a Supabase service-role or secret key in a client-side environment file or commit it to Git.
+
+4. Apply the database migrations to your intended development Supabase project. Make sure you are targeting a development or staging project, not production.
+
+5. Start the app:
+
+   ```bash
+   npm run dev
+   ```
+
+   Vite will show the local address in your terminal, usually `http://localhost:5173`.
+
+## Useful commands
+
+```bash
+npm test        # Run the test suite
+npm run build   # Create a production build
+npm run preview # Preview the production build locally
+```
+
+## A typical shop workflow
+
+1. Create an account and fill in the **Business Profile**.
+2. Add a customer, or select one already saved.
+3. Start a new bill and add jewellery items, weights, purity, gold rate and making charges.
+4. Review the totals and applicable tax treatment.
+5. Save the bill as a draft, or issue it when all details are correct.
+6. Download or print the invoice.
+7. Record payments and keep track of the remaining balance.
+
+## Before using it for live billing
+
+This project is a work in progress. Tax treatment, exemption eligibility, invoice wording, GST details and statutory compliance should be reviewed with a qualified Indian tax professional before issuing real customer invoices.
+
+Always verify shop and customer details, gold rates and calculations before issuing a bill.
+
+## Not included in this version
+
+Inventory and stock tracking, old-gold exchange/buyback workflows, weighing-scale integrations, and GST portal e-invoicing integrations are outside the current scope.
 
 ---
 
-## Key Features in Atharv Alankar v1
-
-1. **Independent Shop Access & Security**
-   - Secure authentication via Supabase Auth.
-   - Strict multi-tenant Row Level Security (RLS) guaranteeing shop data isolation.
-   - Financial write operations restricted to hardened PostgreSQL `SECURITY DEFINER` RPCs with immutable search paths.
-
-2. **Indian Gold Jewellery Billing Engine**
-   - Multi-item jewellery billing with line-item detail:
-     - Purity selection: 24K (999), 22K (916), 18K (750), 14K (585).
-     - Weight precision in integer milligrams ($1\text{ g} = 1,000\text{ mg}$), preventing IEEE-754 floating-point inaccuracies.
-     - Gross weight, stone weight, and automatic net metal weight calculation.
-     - Dedicated gold rate (₹/g) in integer paise.
-     - Making charges: Per Gram (₹/g), Percentage (basis points), or Fixed (flat ₹).
-     - Stone charges and other charges.
-     - Configurable HSN codes (defaulting to 7113 for articles of jewellery).
-     - Bill-level discounts (percentage or fixed amount).
-     - GST at 3%: automatically split into Intra-state (1.5% CGST + 1.5% SGST) or Inter-state (3% IGST) based on seller and customer state codes, with manual override option.
-     - Cash round-off to nearest rupee.
-
-3. **Statutory Financial Year Numbering & Draft Workflow**
-   - **Drafts**: Saved drafts receive a temporary reference (e.g. `DRAFT-0001`) and **do not** consume statutory invoice serial numbers. Drafts can be reopened, edited, and saved repeatedly.
-   - **Statutory Issuing**: Invoices are finalized atomically via `issue_jewellery_invoice_atomic()`.
-   - Sequential invoice numbering conforms to Indian GST Rule 46(b):
-     - Format: `<PREFIX>/<FY>/<SEQ>` (e.g. `JWL/26-27/0001`).
-     - Based on Indian Financial Year (1 April – 31 March).
-     - Total serial length is strictly $\le 16$ characters.
-     - Idempotent: retries cannot issue the draft twice or allocate duplicate serial numbers.
-
-4. **Immutability & Audit Integrity**
-   - Once issued, invoice line items, dates, totals, and customer snapshots are locked against silent modification or deletion via database triggers.
-
-5. **Customer Payment Tracking**
-   - Supports partial and full payment recording:
-     - Payment methods: Cash, UPI, Card, Bank Transfer (NEFT/RTGS/IMPS), Cheque, Other.
-     - Date, amount, reference/UTR number, and notes.
-   - Automatic balance calculation: Total Amount, Amount Paid, and Balance Due.
-   - Status derivation: `unpaid`, `partially_paid`, and `paid`.
-   - Enforces database constraint preventing payments from exceeding outstanding balances.
-   - Immutable payment history ledger per invoice.
-
-6. **Professional PDF Generation & Printing**
-   - Clean A4 PDF export powered by `@react-pdf/renderer`.
-   - Browser printing with print-specific layout.
-   - Clearly distinguishes between **DRAFT BILL** (provisional) and statutory **TAX INVOICE**.
-   - Includes shop branding, GSTIN, customer details, itemized breakdown, tax split, round-off, payment summary, declarations, and authorized signatory.
-
-7. **Business & Customer Directory**
-   - Business Profile: Shop name, GSTIN, state code, PAN, address, phone, email, authorized signatory, and configurable invoice prefix.
-   - Customer Management: Name, phone, email, GSTIN, PAN, and full billing address.
-   - On-the-fly customer creation modal directly from the billing screen.
-
-8. **Shop Counter Dashboard**
-   - Real-time sales metrics: Today's Issued Sales, Total Outstanding Amount, Total Bills, Pending Drafts.
-   - Recent jewellery invoices list with one-click access to view, edit drafts, or record payments.
-   - Quick actions to create a new bill or add a customer.
-
-9. **Generic InvoiceDesk Preservation**
-   - Standard service invoices (quantity × unit price) remain fully accessible via the "Generic Invoices" tab on the Invoices page and via generic routes.
-
----
-
-## Required Environment Variables
-
-Configure the following variables in `.env.local` for local development or in your production hosting platform:
-
-- `VITE_SUPABASE_URL`: The project URL from your Supabase dashboard (e.g., `https://xyzcompany.supabase.co`).
-- `VITE_SUPABASE_ANON_KEY`: The public anonymous key (anon/public) from your Supabase project API credentials.
-
-> [!CAUTION]
-> Never commit `.env.local` or expose `service_role` keys in client-side bundles or repository history.
-
----
-
-## Installation and Local Development
-
-### 1. Prerequisites
-- Node.js 18+ or 20+
-- npm 9+
-
-### 2. Clone and Install
-```bash
-git clone <repository-url>
-cd InvoiceDesk
-npm install
-```
-
-### 3. Environment Configuration
-Create a `.env.local` file in the root directory:
-```bash
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-public-key
-```
-
-### 4. Run Development Server
-```bash
-npm run dev
-```
-Open your browser at `http://localhost:5173`.
-
-### 5. Run Test Suite
-```bash
-npm test -- --run
-```
-Runs 100+ tests including unit calculations, edge-case rounding, weight conversions, statutory financial year numbering, and workflow tests.
-
-### 6. Build Production Bundle
-```bash
-npm run build
-```
-
----
-
-## Supabase Database Setup & Migrations
-
-All database schemas, RLS policies, immutability triggers, and atomic RPC functions are managed in forward-only migrations inside `supabase/migrations/`.
-
-### Migration History
-1. `20261105000001_initial_schema.sql`: Base tables (`profiles`, `clients`, `invoices`, `line_items`).
-2. `20261105000002_immutability_triggers.sql`: Immutability locks for generic invoices.
-3. `20261105000003_save_invoice_rpc.sql`: Generic invoice save RPC.
-4. `20261105000004_rls_policies.sql`: Multi-tenant Row Level Security.
-5. `20261105000005_security_and_inr_defaults.sql`: INR currency defaults & RPC hardening.
-6. `20261105150000_jewellery_invoices_schema_and_rpc.sql`: Initial jewellery invoice tables and calculation RPC.
-7. `20261106120000_jewellery_v1_numbering_payments_schema.sql`:
-   - Indian Financial Year numbering table (`jewellery_invoice_sequences`).
-   - Draft reference vs Statutory Invoice serial number separation.
-   - Statutory issue RPC (`issue_jewellery_invoice_atomic`).
-   - Customer payment ledger (`jewellery_payments`) and atomic payment recording RPC (`record_jewellery_payment_atomic`).
-   - Draft deletion RPC (`delete_jewellery_draft`).
-   - GSTIN, State Code, Authorized Signatory, and HSN extensions.
-   - Updated immutability triggers allowing payment recording while locking financial invoice contents.
-
-### Applying Migrations to Remote Supabase
-To preview pending migrations without modifying the database:
-```bash
-npx supabase db push --dry-run --remote
-```
-
-To apply migrations safely:
-```bash
-npx supabase db push --remote --yes
-```
-
----
-
-## User Journey & Workflow Guide
-
-### 1. Creating the Shop Account
-1. Open the app and navigate to `/signup`.
-2. Enter your email and a secure password.
-3. Once signed in, navigate to **Business Profile** (`/profile`).
-4. Enter:
-   - Business / Shop Name (e.g., *Radhe Krishna Jewellers*).
-   - GSTIN (15-character GST number; state code auto-populates).
-   - State & City.
-   - Authorized Signatory / Proprietor Name.
-   - Jewellery Invoice Prefix (e.g., `RKJ`, max 5 characters).
-5. Click **Save Business Profile**.
-
-### 2. Creating a Jewellery Bill
-1. Click **New Bill** (`/billing`) from the navigation bar or dashboard.
-2. Select an existing customer or click **+ New Customer** to add one on the spot.
-3. Set the **Invoice Date**.
-4. Add line items:
-   - Enter description (e.g., *22K Gold Antique Bangle*).
-   - Select purity (*22K*, *24K*, *18K*, or *14K*).
-   - Enter gross weight and stone weight in grams (up to 3 decimal places).
-   - Net gold weight calculates automatically.
-   - Enter today's gold rate (₹/g).
-   - Select making charge mode (*Per Gram*, *Percentage*, or *Fixed*) and rate.
-   - Enter stone charges or other charges if applicable.
-   - Line total updates in real time.
-5. Optional: Add invoice discount (fixed ₹ or percentage), toggle **Cash Round-off**, or add **Bill Notes**.
-6. Review the **Live Bill Summary** in the right-hand panel.
-
-### 3. Saving as Draft vs Issuing
-- **Save as Draft**: Click **Save as Draft**. The bill is saved to the database with a reference like `DRAFT-0001`. You can refresh the page, close the browser, and return to edit it anytime.
-- **Issue Final Bill**: Click **Issue Final Bill**. The database atomically assigns the official statutory invoice serial number (e.g. `RKJ/26-27/0001`) and locks the bill from further edits.
-
-### 4. Viewing, Downloading PDF & Printing
-1. Upon issuing, the app redirects to `/jewellery/invoices/:id`.
-2. Click **Download PDF** to export a clean, professional A4 tax invoice.
-3. Click **Print** for direct thermal/inkjet browser printing.
-
-### 5. Recording Customer Payments
-1. On an issued invoice with an outstanding balance, click **Record Payment**.
-2. Select payment method (*Cash*, *UPI*, *Card*, *Bank Transfer*, *Cheque*).
-3. Enter amount received (supports partial or full settlement up to the balance due).
-4. Enter optional transaction reference / UTR number.
-5. Click **Save Payment**. The payment is permanently logged in the invoice's payment history, and the remaining balance and payment status update instantly.
-
----
-
-## Production Deployment (Vercel)
-
-The frontend is built with Vite and React 19 and is optimized for zero-config deployment on Vercel:
-
-1. Push your code to your GitHub/GitLab repository.
-2. In the Vercel Dashboard, import the repository.
-3. Framework Preset: **Vite**.
-4. Build Command: `npm run build`.
-5. Output Directory: `dist`.
-6. Add Environment Variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-7. Click **Deploy**.
-
----
-
-## Known Limitations & Pre-Live Checklist
-
-Before an independent jeweller issues live legal invoices to the public:
-1. **GST Verification**: Verify that the shop's GSTIN and state code in **Business Profile** match official GST portal records.
-2. **Gold Rates & Hallmarking**: Gold rates must be updated daily at the billing counter as per prevailing market rates.
-3. **Email Confirmation**: If Supabase Auth email confirmation is enabled in your Supabase project settings, new shop owners must click their verification email before signing in for the first time.
-4. **Out of Scope for v1**: Inventory ledger / stock tracking, old-gold buyback exchange workflows, weighing-scale serial port drivers, and GST portal e-invoicing API integrations are deferred to future releases.
+Made for the everyday work of a jewellery counter.
